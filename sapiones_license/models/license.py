@@ -64,7 +64,7 @@ APP_LABELS = {
     'hris': 'Kết nối HRIS (Workday, SuccessFactors, REST)',
 }
 # Quyền mua thêm ghi riêng trong mã ký, KHÔNG nằm trong apps='*' (anh Đại / BA chốt 15/12/2026).
-EXTRA_FLAGS = ('project', 'hris')
+EXTRA_FLAGS = ('project', 'hris', 'spend')
 
 
 def _verify_token(key):
@@ -108,6 +108,7 @@ class SapionesLicense(models.Model):
     is_eval = fields.Boolean(string='Bản đánh giá', compute='_compute_license', store=True)
     project_licensed = fields.Boolean(string='Mã có gói Dự án', compute='_compute_license', store=True)
     hris_licensed = fields.Boolean(string='Mã có kết nối HRIS', compute='_compute_license', store=True)
+    spend_licensed = fields.Boolean(string='Mã có gói Chi phí công tác', compute='_compute_license', store=True)
     state = fields.Selection([
         ('free', 'Miễn phí'),
         ('licensed', 'Đã kích hoạt'),
@@ -154,8 +155,13 @@ class SapionesLicense(models.Model):
     payslip_count = fields.Integer(string='Nhân viên có phiếu lương tháng này', compute='_compute_saas')
     use_only_count = fields.Integer(string='Nhân viên chỉ dùng app/web tháng này', compute='_compute_saas')
     project_user_count = fields.Integer(string='Người dùng Dự án tháng này', compute='_compute_saas')
+    spend_user_count = fields.Integer(string='Người dùng Chi phí công tác tháng này', compute='_compute_saas')
     # Gói mua thêm và cấu hình do máy chủ BSD trả về khi đồng bộ.
     project_enabled = fields.Boolean(string='Đã mua gói Dự án', readonly=True)
+    spend_enabled = fields.Boolean(string='Đã mua gói Chi phí công tác', readonly=True)
+    billing_term = fields.Selection([('6', '6 tháng (trả 6 tháng)'), ('12', '1 năm (trả 10 tháng, tặng 2 tháng)')],
+                                    string='Kỳ thanh toán', default='6', required=True,
+                                    help='Áp dụng từ kỳ kế tiếp. Anh Đại chốt 16/12/2026: khách chọn 6 tháng hoặc 1 năm.')
     api_rate_per_key = fields.Integer(string='Giới hạn API mỗi khoá (lượt/phút)', readonly=True)
     api_rate_per_workspace = fields.Integer(string='Giới hạn API cả workspace (lượt/phút)', readonly=True)
     # Bản cài riêng: ân hạn khi ngưỡng miễn phí đổi từ 20 xuống 10 (đặt bởi migration 19.0.2.3.0).
@@ -268,6 +274,11 @@ class SapionesLicense(models.Model):
         return 0
 
     @api.model
+    def _count_spend_users(self, month=None):
+        """Hook (sapiones_spend ghi đè): số người dùng Chi phí công tác trong tháng."""
+        return 0
+
+    @api.model
     def _people_using(self, month=None):
         """Người dùng (giá thấp): mỗi người một lần trong tháng dù dùng app, web hay cổng /my.
         - nhân viên mở app trong tháng;
@@ -306,12 +317,14 @@ class SapionesLicense(models.Model):
             if lic.license_key and payload is None:
                 lic.update({'state': 'invalid', 'edition': 'community', 'max_employees': free,
                             'apps': '*', 'valid_until': False, 'is_eval': False, 'customer_name': False,
-                            'project_licensed': False, 'hris_licensed': False})
+                            'project_licensed': False, 'hris_licensed': False,
+                            'spend_licensed': False})
                 continue
             if not payload:
                 lic.update({'state': 'free', 'edition': 'community', 'max_employees': free,
                             'apps': '*', 'valid_until': False, 'is_eval': False, 'customer_name': False,
-                            'project_licensed': False, 'hris_licensed': False})
+                            'project_licensed': False, 'hris_licensed': False,
+                            'spend_licensed': False})
                 continue
             exp_date = fields.Date.to_date(payload['exp']) if payload.get('exp') else False
             expired = bool(exp_date and exp_date < fields.Date.today())
@@ -322,6 +335,7 @@ class SapionesLicense(models.Model):
             lic.is_eval = bool(payload.get('eval'))
             lic.project_licensed = bool(payload.get('project'))
             lic.hris_licensed = bool(payload.get('hris'))
+            lic.spend_licensed = bool(payload.get('spend'))
             lic.edition = payload.get('edition') or ('enterprise' if lic.max_employees > 100 else 'pro')
             lic.state = 'expired' if expired else ('eval' if lic.is_eval else 'licensed')
 
@@ -349,6 +363,7 @@ class SapionesLicense(models.Model):
         admin, people = self._count_admin(), self._count_people()
         mobile = people['payslip'] + people['use_only']
         project_users = self._count_project_users()
+        spend_users = self._count_spend_users()
         free_a, free_m = self._saas_num('free_admin'), self._saas_num('free_mobile')
         today = fields.Date.context_today(self)
         for lic in self:
@@ -361,6 +376,7 @@ class SapionesLicense(models.Model):
             lic.payslip_count = people['payslip']
             lic.use_only_count = people['use_only']
             lic.project_user_count = project_users
+            lic.spend_user_count = spend_users
             lic.free_admin = free_a
             lic.free_mobile = free_m
             lic.allowed_admin = free_a + pa
@@ -406,21 +422,33 @@ class SapionesLicense(models.Model):
         return lic or self.sudo().create({})
 
     @api.model
-    def _project_unlocked(self):
-        """Gói Dự án (mua thêm) đang mở? SaaS: máy chủ BSD trả project_enabled. Bản cài riêng: mã ký
-        có cờ 'project' (không nằm trong apps='*'); mã cũ / không mã được ân hạn 30 ngày từ lúc nâng
-        cấp (tham số project_grace_until) — anh Đại chốt 15/12/2026."""
+    def _addon_unlocked(self, flag):
+        """Gói mua thêm `flag` ('project' | 'spend') đang mở? SaaS: máy chủ BSD trả <flag>_enabled.
+        Bản cài riêng: mã ký có cờ đó (không nằm trong apps='*'); mã cũ / không mã được ân hạn 30 ngày
+        từ lúc nâng cấp (tham số <flag>_grace_until)."""
         lic = self._get()
         if self._is_saas():
-            return bool(lic.project_enabled)
-        if lic.state in ('licensed', 'eval') and lic.project_licensed:
+            return bool(lic[flag + '_enabled'])
+        if lic.state in ('licensed', 'eval') and lic[flag + '_licensed']:
             return True
-        v = self._param('project_grace_until')
+        v = self._param(flag + '_grace_until')
         try:
             grace = fields.Date.to_date(v) if v else False
         except ValueError:
             grace = False
         return bool(grace and fields.Date.context_today(self) <= grace)
+
+    @api.model
+    def _spend_unlocked(self):
+        """Gói Chi phí công tác (mua thêm, anh Đại chốt 16/12/2026)."""
+        return self._addon_unlocked('spend')
+
+    @api.model
+    def _project_unlocked(self):
+        """Gói Dự án (mua thêm) đang mở? SaaS: máy chủ BSD trả project_enabled. Bản cài riêng: mã ký
+        có cờ 'project' (không nằm trong apps='*'); mã cũ / không mã được ân hạn 30 ngày từ lúc nâng
+        cấp (tham số project_grace_until) — anh Đại chốt 15/12/2026."""
+        return self._addon_unlocked('project')
 
     @api.model
     def _hris_unlocked(self):
@@ -561,9 +589,11 @@ class SapionesLicense(models.Model):
         people = self._count_people(month)
         mobile = people['payslip'] + people['use_only']
         project = self._count_project_users(month)
+        spend = self._count_spend_users(month)
         before_over = row.admin_peak > lic.allowed_admin or row.mobile_peak > lic.allowed_mobile
         vals = {'admin_peak': max(row.admin_peak, admin),
-                'project_peak': max(row.project_peak, project)}
+                'project_peak': max(row.project_peak, project),
+                'spend_peak': max(row.spend_peak, spend)}
         if mobile > row.mobile_peak:
             vals.update(mobile_peak=mobile, payslip_peak=people['payslip'], use_only_peak=people['use_only'])
         row.write(vals)
@@ -595,12 +625,13 @@ class SapionesLicense(models.Model):
         return {
             'tenant': self.env.cr.dbname,
             'token': self._param('tenant_token') or '',
+            'term_months': int(lic.billing_term or 6),
             'counts': dict(admin=self._count_admin(), mobile=self._count_mobile(),
-                           project=self._count_project_users()),
+                           project=self._count_project_users(), spend=self._count_spend_users()),
             # mobile_peak = tổng nhân viên tính phí (khoá cũ, máy chủ bản cũ vẫn đọc được).
             'usage': [{'month': str(r.month), 'admin_peak': r.admin_peak, 'mobile_peak': r.mobile_peak,
                        'payslip_peak': r.payslip_peak, 'use_only_peak': r.use_only_peak,
-                       'project_peak': r.project_peak}
+                       'project_peak': r.project_peak, 'spend_peak': r.spend_peak}
                       for r in rows],
         }
 
@@ -619,6 +650,7 @@ class SapionesLicense(models.Model):
             'due_url': data.get('due_url') or False,
             'billing_locked': bool(data.get('locked')),
             'project_enabled': bool(data.get('project_enabled')),
+            'spend_enabled': bool(data.get('spend_enabled')),
             'api_rate_per_key': int(data.get('api_rate_per_key') or 0),
             'api_rate_per_workspace': int(data.get('api_rate_per_workspace') or 0),
             'billing_synced_at': fields.Datetime.now(),
@@ -688,6 +720,7 @@ class SapionesLicenseUsage(models.Model):
     payslip_peak = fields.Integer(string='— có phiếu lương')
     use_only_peak = fields.Integer(string='— chỉ dùng app/web')
     project_peak = fields.Integer(string='Người dùng Dự án (cao nhất)')
+    spend_peak = fields.Integer(string='Người dùng Chi phí công tác (cao nhất)')
 
     _month_uniq = models.Constraint('unique(license_id, month)', 'Mỗi tháng một dòng.')
 

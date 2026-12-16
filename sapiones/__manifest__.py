@@ -1,6 +1,6 @@
 {
     'name': 'Sapiones',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.2',
     'category': 'Human Resources/Recruitment',
     'summary': 'Tuyển dụng & hồ sơ nhân sự Việt Nam: yêu cầu tuyển dụng, ATS, ứng viên → nhân viên | '
                'Vietnam recruitment & HR: requisitions, ATS, candidate to employee',
@@ -34,7 +34,7 @@ Phát triển bởi BSD — https://bsdinsight.com
     'website': 'https://sapiones.com',
     'license': 'OPL-1',
     'depends': [
-        'l10n_vn_address',
+        'sapiones_vn_address',
         'l10n_vn_hr',
         'sapiones_license',
         'sapiones_recruitment_vn',

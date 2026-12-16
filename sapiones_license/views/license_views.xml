@@ -51,10 +51,13 @@
                             <field name="over_mobile" string="Nhân viên vượt gói" invisible="not over_mobile"/>
                             <field name="project_enabled"/>
                             <field name="project_user_count" invisible="not project_enabled"/>
+                            <field name="spend_enabled"/>
+                            <field name="spend_user_count" invisible="not spend_enabled"/>
                         </group>
                         <group string="Gói đã mua">
                             <field name="paid_admin"/>
                             <field name="paid_mobile"/>
+                            <field name="billing_term" widget="radio"/>
                             <field name="period_start"/>
                             <field name="period_end"/>
                             <field name="due_url" widget="url" invisible="not due_url"/>
@@ -70,7 +73,7 @@
                         trưởng bộ phận tính như nhân viên. Dự án: tính thêm theo người có tạo hoặc cập nhật dự án, việc,
                         cuộc họp trong tháng. AI: 10 ứng viên miễn phí cho mỗi công ty (một lần), sau đó tính theo ứng viên.
                         Đơn giá theo bản kê.
-                        Thu theo kỳ trả trước: kỳ đầu 6 tháng, sau đó 12 tháng (trả 10 tháng). Không chịu thuế GTGT.
+                        Thu theo kỳ trả trước, khách chọn: 6 tháng (trả 6 tháng) hoặc 1 năm (trả 10 tháng, tặng 2 tháng). Không chịu thuế GTGT.
                     </div>
                     <field name="ai_connected" invisible="1"/>
                     <group string="AI phỏng vấn (qua máy chủ Sapiones)">

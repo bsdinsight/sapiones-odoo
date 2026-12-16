@@ -1,6 +1,6 @@
 {
     'name': 'Sapiones - Hồ sơ nhân sự Việt Nam',
-    'version': '19.0.1.2.5',
+    'version': '19.0.1.2.6',
     'category': 'Human Resources/Employees',
     'summary': 'Hồ sơ nhân sự Việt Nam: CCCD, MST, sổ BHXH, người phụ thuộc, địa chỉ 2 cấp | '
                'Vietnam HR localization: ID card, PIT code, social insurance, dependants',
@@ -24,7 +24,7 @@ Phát triển bởi BSD — https://bsdinsight.com
     'author': 'BSD',
     'website': 'https://bsdinsight.com',
     'license': 'LGPL-3',
-    'depends': ['hr', 'l10n_vn_address'],
+    'depends': ['hr', 'sapiones_vn_address'],
     'data': [
         'security/ir.model.access.csv',
         'data/foreign_data.xml',

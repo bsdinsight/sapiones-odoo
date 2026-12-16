@@ -1,6 +1,6 @@
 {
     'name': 'Sapiones - Địa giới hành chính Việt Nam 2025',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.2.1',
     'category': 'Localization',
     'summary': 'Địa chỉ Việt Nam 2 cấp Tỉnh/TP → Phường/Xã (cải cách 2025) trên đối tác | '
                'Vietnam 2-level addresses (2025 reform) on contacts',

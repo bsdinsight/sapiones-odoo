@@ -1,6 +1,6 @@
 {
     'name': 'Sapiones - Bản quyền (License)',
-    'version': '19.0.2.4.1',
+    'version': '19.0.2.5.0',
     'category': 'Technical',
     'summary': 'Gói dịch vụ SaaS (đếm người quản trị + người dùng app/web, kỳ thanh toán, khoá mềm) và bản quyền cài riêng',
     'description': """

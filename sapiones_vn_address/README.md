@@ -1,4 +1,4 @@
-# Sapiones - Địa giới hành chính Việt Nam 2025 (`l10n_vn_address`)
+# Sapiones - Địa giới hành chính Việt Nam 2025 (`sapiones_vn_address`)
 
 Bố cục địa chỉ Việt Nam theo cải cách hành chính **2025** (34 tỉnh/thành, bỏ cấp huyện/quận): **Quốc gia → Tỉnh/Thành phố → Phường/Xã → Số nhà, đường**. Module nền mã nguồn mở (**LGPL-3**) của Sapiones by [BSD](https://bsdinsight.com).
 
