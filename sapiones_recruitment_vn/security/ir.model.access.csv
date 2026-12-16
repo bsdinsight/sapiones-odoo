@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_rec_stage_user,rec.stage.user,model_sapiones_recruitment_stage,hr.group_hr_user,1,0,0,0
+access_rec_stage_manager,rec.stage.manager,model_sapiones_recruitment_stage,hr.group_hr_manager,1,1,1,1
+access_requisition_user,requisition.user,model_sapiones_recruitment_requisition,hr.group_hr_user,1,1,1,0
+access_requisition_manager,requisition.manager,model_sapiones_recruitment_requisition,hr.group_hr_manager,1,1,1,1
+access_candidate_user,candidate.user,model_sapiones_candidate,hr.group_hr_user,1,1,1,0
+access_candidate_manager,candidate.manager,model_sapiones_candidate,hr.group_hr_manager,1,1,1,1
+access_eval_user,eval.user,model_sapiones_interview_evaluation,hr.group_hr_user,1,1,1,1
+access_eval_manager,eval.manager,model_sapiones_interview_evaluation,hr.group_hr_manager,1,1,1,1

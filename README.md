@@ -2,7 +2,5 @@
 
 Odoo Apps distribution repository for **Sapiones** by **BSD** — https://sapiones.com
 
-Layout follows Odoo Apps rules: **one module folder per app at the repository root**,
-and the **branch name = Odoo series** (e.g. `19.0`).
-
-The Sapiones app is being prepared and will be published here.
+Install the **Sapiones** app (module `sapiones`); the other folders are its components.
+Free for 1 admin + 10 employees. Branch name = Odoo series (`19.0`).

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bộ tiêu chí mặc định cho nhân viên bán hàng / phục vụ. Doanh nghiệp chỉnh hoặc tạo bộ theo vị trí. -->
+    <data noupdate="1">
+        <record id="interview_tmpl_store" model="sapiones.interview.template">
+            <field name="name">Nhân viên bán hàng / phục vụ cửa hàng</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="crit_service" model="sapiones.interview.criterion">
+            <field name="template_id" ref="interview_tmpl_store"/><field name="sequence">10</field>
+            <field name="name">Giao tiếp &amp; thái độ phục vụ</field><field name="weight">30</field>
+            <field name="description">Cách chào hỏi, lắng nghe, xử lý khi khách khó tính.</field>
+            <field name="desc_1">Rụt rè, trả lời cộc lốc, khó giao tiếp</field>
+            <field name="desc_2">Giao tiếp được nhưng thiếu chủ động</field>
+            <field name="desc_3">Lịch sự, rõ ràng, đáp ứng yêu cầu cơ bản</field>
+            <field name="desc_4">Thân thiện, chủ động, biết cách xoa dịu khách</field>
+            <field name="desc_5">Rất tốt, tạo thiện cảm ngay, xử lý tình huống khéo</field>
+            <field name="default_questions">Bạn sẽ làm gì khi khách hàng phàn nàn gay gắt về sản phẩm ngay tại quầy?
+Kể một lần bạn làm khách hàng (hoặc người khác) hài lòng vượt mong đợi.</field>
+        </record>
+        <record id="crit_sales" model="sapiones.interview.criterion">
+            <field name="template_id" ref="interview_tmpl_store"/><field name="sequence">20</field>
+            <field name="name">Kinh nghiệm &amp; kỹ năng bán hàng</field><field name="weight">25</field>
+            <field name="description">Hiểu sản phẩm, tư vấn, gợi ý mua thêm, làm việc với chỉ tiêu.</field>
+            <field name="desc_1">Chưa có kinh nghiệm, chưa hình dung được công việc</field>
+            <field name="desc_2">Có hiểu biết cơ bản, chưa làm thực tế</field>
+            <field name="desc_3">Đã làm bán hàng, nắm quy trình cơ bản</field>
+            <field name="desc_4">Có kinh nghiệm tốt, biết tư vấn và chốt đơn</field>
+            <field name="desc_5">Kinh nghiệm vững, từng đạt/vượt chỉ tiêu, có thể kèm người mới</field>
+            <field name="default_questions">Bạn đã từng bán hàng hoặc tư vấn ở đâu? Công việc hằng ngày gồm những gì?
+Nếu khách chỉ vào xem mà chưa định mua, bạn sẽ tư vấn thế nào?</field>
+        </record>
+        <record id="crit_reliable" model="sapiones.interview.criterion">
+            <field name="template_id" ref="interview_tmpl_store"/><field name="sequence">30</field>
+            <field name="name">Độ tin cậy &amp; kỷ luật</field><field name="weight">20</field>
+            <field name="description">Đúng giờ, trung thực với tiền hàng, tuân thủ quy trình.</field>
+            <field name="desc_1">Có dấu hiệu thiếu trung thực hoặc thiếu nghiêm túc</field>
+            <field name="desc_2">Chưa thể hiện rõ ý thức kỷ luật</field>
+            <field name="desc_3">Bình thường, chấp nhận quy định</field>
+            <field name="desc_4">Có ví dụ cụ thể về đúng giờ, giữ quy trình</field>
+            <field name="desc_5">Rất đáng tin cậy, từng được giao quản lý tiền/kho</field>
+            <field name="default_questions">Ở công việc trước, bạn có từng phải đi trễ hoặc nghỉ đột xuất không? Bạn xử lý thế nào?
+Nếu cuối ca phát hiện két tiền bị lệch, bạn sẽ làm gì?</field>
+        </record>
+        <record id="crit_shift" model="sapiones.interview.criterion">
+            <field name="template_id" ref="interview_tmpl_store"/><field name="sequence">40</field>
+            <field name="name">Linh hoạt ca làm việc</field><field name="weight">15</field>
+            <field name="description">Khả năng làm ca tối, cuối tuần, lễ Tết; ổn định lâu dài.</field>
+            <field name="desc_1">Không làm theo ca được</field>
+            <field name="desc_2">Chỉ làm được rất ít ca</field>
+            <field name="desc_3">Làm được phần lớn các ca</field>
+            <field name="desc_4">Làm được mọi ca, có thể tăng ca khi cần</field>
+            <field name="desc_5">Rất linh hoạt, sẵn sàng làm lễ Tết, cam kết gắn bó</field>
+            <field name="default_questions">Bạn có thể làm những ca nào trong tuần? Có ca nào bạn không làm được không?
+Bạn dự định gắn bó với công việc này trong bao lâu?</field>
+        </record>
+        <record id="crit_team" model="sapiones.interview.criterion">
+            <field name="template_id" ref="interview_tmpl_store"/><field name="sequence">50</field>
+            <field name="name">Tinh thần đồng đội</field><field name="weight">10</field>
+            <field name="description">Phối hợp với đồng nghiệp, tiếp thu góp ý.</field>
+            <field name="desc_1">Khó hợp tác</field>
+            <field name="desc_2">Hợp tác khi được yêu cầu</field>
+            <field name="desc_3">Phối hợp bình thường</field>
+            <field name="desc_4">Chủ động hỗ trợ đồng nghiệp</field>
+            <field name="desc_5">Gắn kết nhóm, biết giải quyết mâu thuẫn</field>
+            <field name="default_questions">Kể một lần bạn bất đồng với đồng nghiệp và cách bạn giải quyết.</field>
+        </record>
+    </data>
+</odoo>

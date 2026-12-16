@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_license_admin,license.admin,model_sapiones_license,base.group_system,1,1,1,1
+access_license_hruser,license.hruser,model_sapiones_license,hr.group_hr_user,1,0,0,0
+access_license_usage_admin,license.usage.admin,model_sapiones_license_usage,base.group_system,1,0,0,0
+access_support_request_user,support.request.user,model_sapiones_support_request,base.group_user,1,1,1,0
+access_support_request_admin,support.request.admin,model_sapiones_support_request,base.group_system,1,1,1,1
+access_connect_wizard_admin,connect.wizard.admin,model_sapiones_license_connect_wizard,base.group_system,1,1,1,1

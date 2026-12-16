@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===== Kanban: nhóm theo trạng thái ATS, kéo-thả bị kiểm đường chuyển ===== -->
+    <record id="view_candidate_kanban_ats" model="ir.ui.view">
+        <field name="name">sapiones.candidate.kanban.ats</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_candidate_kanban"/>
+        <field name="arch" type="xml">
+            <kanban position="attributes">
+                <attribute name="default_group_by">ats_status</attribute>
+            </kanban>
+            <field name="avg_score" position="after">
+                <field name="ats_status"/>
+                <field name="screening_pct"/>
+                <field name="screening_result"/>
+                <field name="is_duplicate"/>
+                <field name="days_in_status"/>
+                <field name="screening_knockout"/>
+            </field>
+            <xpath expr="//div[hasclass('o_kanban_record_bottom')]" position="before">
+                <div class="mt-1 d-flex flex-wrap gap-1">
+                    <span t-if="record.screening_knockout.raw_value" class="badge text-bg-danger">Câu loại</span>
+                    <span t-elif="record.screening_result.raw_value"
+                          t-attf-class="badge #{record.screening_result.raw_value == 'pass' ? 'text-bg-success' : (record.screening_result.raw_value == 'review' ? 'text-bg-warning' : 'text-bg-danger')}">
+                        Sàng lọc <t t-esc="Math.round(record.screening_pct.raw_value)"/>%
+                    </span>
+                    <span t-if="record.is_duplicate.raw_value" class="badge text-bg-warning">Nghi trùng</span>
+                    <field name="source_channel_id" class="badge text-bg-light"/>
+                </div>
+                <div class="small text-muted mt-1" t-if="record.days_in_status.raw_value">
+                    <i class="fa fa-clock-o"/> <t t-esc="record.days_in_status.raw_value"/> ngày ở bước này
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===== Danh sách ===== -->
+    <record id="view_candidate_list_ats" model="ir.ui.view">
+        <field name="name">sapiones.candidate.list.ats</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_candidate_list"/>
+        <field name="arch" type="xml">
+            <field name="stage_id" position="replace">
+                <field name="source_channel_id" optional="show"/>
+                <field name="screening_pct" optional="show" string="% sàng lọc"/>
+                <field name="is_duplicate" optional="show" widget="boolean"/>
+                <field name="ats_status" widget="badge"
+                       decoration-success="ats_status in ('wait_schedule','interview_passed','wait_onboard')"
+                       decoration-warning="ats_status in ('hr_review','on_hold','no_show')"
+                       decoration-danger="ats_status in ('screen_failed','interview_failed','declined')"
+                       decoration-info="ats_status in ('submitted','interview_scheduled')"/>
+                <field name="status_date" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- ===== Form ===== -->
+    <record id="view_candidate_form_ats" model="ir.ui.view">
+        <field name="name">sapiones.candidate.form.ats</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_candidate_form"/>
+        <field name="arch" type="xml">
+            <button name="action_create_employee" position="attributes">
+                <attribute name="invisible">employee_id or ats_status not in ('interview_passed', 'wait_onboard')</attribute>
+                <attribute name="groups">hr.group_hr_user</attribute>
+            </button>
+            <field name="stage_id" position="replace">
+                <button name="action_screen_pass" type="object" string="Cho đậu sàng lọc" class="btn-primary"
+                        invisible="ats_status not in ('submitted', 'hr_review') and not (ats_status == 'screen_failed' and not rejection_sent_at)"/>
+                <button name="action_send_review" type="object" string="Chuyển HR xem lại"
+                        invisible="ats_status != 'submitted'"/>
+                <button name="action_open_reject" type="object" string="Loại"
+                        invisible="ats_status not in ('submitted', 'hr_review')"/>
+                <button name="action_hold" type="object" string="Tạm dừng"
+                        invisible="ats_status not in ('submitted', 'hr_review', 'wait_schedule', 'interview_scheduled')"/>
+                <button name="action_resume" type="object" string="Tiếp tục xử lý"
+                        invisible="ats_status != 'on_hold'"/>
+                <button name="action_anonymize_now" type="object" string="Xoá dữ liệu theo yêu cầu"
+                        invisible="anonymized_at or employee_id"
+                        groups="hr.group_hr_manager"
+                        confirm="Ẩn danh toàn bộ dữ liệu cá nhân và xoá CV của ứng viên này? Thao tác không hoàn tác được."/>
+                <field name="ats_status" widget="statusbar"
+                       statusbar_visible="submitted,wait_schedule,interview_scheduled,interview_passed,wait_onboard"/>
+            </field>
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_view_mails" type="object" class="oe_stat_button" icon="fa-envelope-o" groups="hr.group_hr_user">
+                        <field name="mail_count" widget="statinfo" string="Email"/>
+                    </button>
+                </div>
+                <div class="alert alert-warning mb-2" role="alert" invisible="not is_duplicate">
+                    <i class="fa fa-clone"/> Nghi trùng hồ sơ với <field name="duplicate_of_id" class="oe_inline"/>
+                    (cùng số điện thoại hoặc email).
+                </div>
+                <div class="alert alert-danger mb-2" role="alert"
+                     invisible="ats_status != 'screen_failed' or rejection_sent_at or not rejection_due_at">
+                    <i class="fa fa-envelope"/> Email từ chối sẽ gửi lúc <field name="rejection_due_at" class="oe_inline"/>.
+                    Bấm <b>Cho đậu sàng lọc</b> trước giờ này nếu muốn lật kết quả.
+                </div>
+                <div class="alert alert-secondary mb-2" role="alert" invisible="not anonymized_at">
+                    Dữ liệu cá nhân đã được ẩn danh lúc <field name="anonymized_at" class="oe_inline"/>.
+                </div>
+            </xpath>
+            <field name="source" position="after">
+                <field name="source_channel_id"/>
+            </field>
+            <xpath expr="//notebook/page[1]" position="before">
+                <page string="Sàng lọc" name="screening">
+                    <group>
+                        <group>
+                            <field name="screening_result" widget="badge"
+                                   decoration-success="screening_result == 'pass'"
+                                   decoration-warning="screening_result == 'review'"
+                                   decoration-danger="screening_result == 'fail'"/>
+                            <label for="screening_score" string="Điểm"/>
+                            <div>
+                                <field name="screening_score" digits="[16,0]" class="oe_inline"/>
+                                / <field name="screening_max" digits="[16,0]" class="oe_inline"/> điểm
+                                · <field name="screening_pct" digits="[16,0]" class="oe_inline"/>%
+                            </div>
+                            <field name="screening_reason"/>
+                        </group>
+                        <group>
+                            <field name="screening_set_id"/>
+                            <field name="reject_reason_id"/>
+                            <field name="reject_note"/>
+                            <field name="rejection_sent_at"/>
+                        </group>
+                    </group>
+                    <field name="answer_ids" readonly="1">
+                        <list>
+                            <field name="question_id"/>
+                            <field name="option_id"/>
+                            <field name="value_text"/>
+                            <field name="score"/>
+                            <field name="knockout" widget="boolean"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Dữ liệu &amp; đồng ý" name="consent">
+                    <group>
+                        <group string="Bằng chứng đồng ý">
+                            <field name="consent_id"/>
+                            <field name="consent_at"/>
+                            <field name="consent_ai"/>
+                            <field name="consent_keep"/>
+                            <field name="withdrawn_at" invisible="not withdrawn_at"/>
+                            <field name="consent_ip"/>
+                            <field name="consent_user_agent"/>
+                        </group>
+                        <field name="consent_record" colspan="2" invisible="not consent_record" widget="text" readonly="1"/>
+                        <group string="Thời hạn lưu">
+                            <field name="retention_until"/>
+                            <field name="anonymized_at"/>
+                        </group>
+                    </group>
+                </page>
+                <page string="Lịch sử trạng thái" name="status_log">
+                    <field name="status_log_ids" readonly="1">
+                        <list>
+                            <field name="create_date"/>
+                            <field name="from_status"/>
+                            <field name="to_status"/>
+                            <field name="user_id"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===== Tìm kiếm ===== -->
+    <record id="view_candidate_search_ats" model="ir.ui.view">
+        <field name="name">sapiones.candidate.search.ats</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_candidate_search"/>
+        <field name="arch" type="xml">
+            <filter name="f_hired" position="before">
+                <filter name="f_review" string="Cần HR xem lại" domain="[('ats_status', '=', 'hr_review')]"/>
+                <filter name="f_wait" string="Chờ xếp lịch" domain="[('ats_status', '=', 'wait_schedule')]"/>
+                <filter name="f_dup" string="Nghi trùng" domain="[('is_duplicate', '=', True)]"/>
+                <filter name="f_pending_reject" string="Sắp gửi email từ chối"
+                        domain="[('ats_status', '=', 'screen_failed'), ('rejection_sent_at', '=', False)]"/>
+                <separator/>
+            </filter>
+            <filter name="g_stage" position="replace">
+                <filter name="g_status" string="Trạng thái" context="{'group_by': 'ats_status'}"/>
+                <filter name="g_channel" string="Kênh ứng tuyển" context="{'group_by': 'source_channel_id'}"/>
+            </filter>
+            <searchpanel position="replace">
+                <searchpanel view_types="list,kanban">
+                    <field groups="sapiones_ats.group_multi_store" name="store_id" string="Cửa hàng" icon="fa-shopping-bag" select="one" enable_counters="1"/>
+                    <field name="ats_status" string="Trạng thái" icon="fa-flag" select="multi" enable_counters="1"/>
+                    <field name="source_channel_id" string="Kênh ứng tuyển" icon="fa-share-alt" select="multi" enable_counters="1"/>
+                </searchpanel>
+            </searchpanel>
+        </field>
+    </record>
+
+    <record id="view_status_log_list" model="ir.ui.view">
+        <field name="name">sapiones.candidate.status.log.list</field>
+        <field name="model">sapiones.candidate.status.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="create_date"/>
+                <field name="candidate_id"/>
+                <field name="from_status"/>
+                <field name="to_status"/>
+                <field name="user_id"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_status_log" model="ir.actions.act_window">
+        <field name="name">Nhật ký trạng thái</field>
+        <field name="res_model">sapiones.candidate.status.log</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_requisition_form_jobboard" model="ir.ui.view">
+        <field name="name">sapiones.recruitment.requisition.form.jobboard</field>
+        <field name="model">sapiones.recruitment.requisition</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_requisition_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_jb_publish" type="object" string="Đăng tuyển công khai" class="btn-primary"
+                        invisible="state != 'approved' or jb_published"/>
+                <button name="action_jb_close" type="object" string="Gỡ tin công khai"
+                        invisible="not jb_published"/>
+            </xpath>
+            <xpath expr="//field[@name='reason']" position="after">
+                <group string="Đăng tuyển công khai — tuyendung.sapiones.com">
+                    <group>
+                        <field name="jb_published" readonly="1"/>
+                        <field name="jb_slug" readonly="1" invisible="not jb_slug"/>
+                        <field name="jb_last_sync" readonly="1" invisible="not jb_last_sync"/>
+                        <field name="jb_location"/>
+                        <field name="jb_state_id"/>
+                        <field name="jb_industry"/>
+                    </group>
+                    <group>
+                        <field name="jb_employment_type"/>
+                        <field name="jb_level"/>
+                        <field name="jb_deadline"/>
+                    </group>
+                </group>
+                <field name="jb_description" placeholder="Mô tả công khai (để trống sẽ lấy từ Lý do/Mô tả ở trên)..."/>
+                <field name="jb_requirements" placeholder="Yêu cầu ứng viên (công khai)..."/>
+                <field name="jb_benefits" placeholder="Quyền lợi (công khai)..."/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

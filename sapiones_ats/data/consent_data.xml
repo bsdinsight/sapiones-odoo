@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Văn bản MẪU — doanh nghiệp cần pháp chế rà soát trước khi dùng thật. -->
+    <data noupdate="1">
+        <record id="consent_default" model="sapiones.consent.text">
+            <field name="name">Đồng ý xử lý dữ liệu cá nhân ứng viên (mẫu — cần pháp chế rà soát)</field>
+            <field name="version">2</field>
+            <field name="state">active</field>
+            <field name="retention_days">180</field>
+            <field name="ai_required" eval="False"/>
+            <field name="body" type="html">
+<p>Tôi đồng ý để Công ty thu thập và xử lý các dữ liệu cá nhân tôi cung cấp trong hồ sơ này
+(họ tên, số điện thoại, email, CV và các câu trả lời) cho mục đích <b>tuyển dụng</b>: đánh giá hồ sơ,
+liên hệ phỏng vấn và thông báo kết quả.</p>
+<p>Nếu không trúng tuyển, dữ liệu của tôi được lưu tối đa 180 ngày rồi được xoá hoặc ẩn danh.
+Tôi có quyền yêu cầu xem, chỉnh sửa, rút lại sự đồng ý hoặc xoá dữ liệu bằng cách liên hệ bộ phận Nhân sự.</p>
+            </field>
+            <field name="ai_body" type="html">
+<p><b>Tuỳ chọn.</b> Tôi đồng ý để Công ty dùng công cụ trí tuệ nhân tạo (AI) xử lý hồ sơ của tôi cho các việc sau:</p>
+<ul>
+<li>đọc CV để sàng lọc và đánh giá mức phù hợp với vị trí;</li>
+<li>soạn câu hỏi phỏng vấn dựa trên CV;</li>
+<li>phỏng vấn sơ bộ với tôi qua trò chuyện trực tuyến;</li>
+<li>chấm điểm tham khảo và tóm tắt kết quả phỏng vấn sơ bộ;</li>
+<li>nhận xét buổi phỏng vấn trực tiếp từ điểm và ghi chú của người phỏng vấn;</li>
+<li>tóm tắt hồ sơ khi tôi nhận việc.</li>
+</ul>
+<p>Dữ liệu được xử lý gồm: chữ trong CV (hoặc ảnh CV), các câu hỏi và câu trả lời, điểm và ghi chú phỏng vấn.
+Dữ liệu được gửi qua máy chủ của Sapiones (Công ty BSD, bên xử lý dữ liệu cho Công ty) tới nhà cung cấp mô hình AI
+đặt ở <b>nước ngoài</b> (hiện là Anthropic, Hoa Kỳ). Hệ thống không gửi riêng họ tên hay thông tin liên hệ, nhưng
+CV có thể chứa các thông tin này.</p>
+<p>AI chỉ đưa ra gợi ý. Mọi quyết định tuyển dụng đều do con người đưa ra. Không đồng ý mục này thì hồ sơ vẫn
+được xét bình thường, không bị bất lợi. Tôi có thể rút lại đồng ý bất cứ lúc nào bằng cách liên hệ bộ phận Nhân sự.</p>
+            </field>
+        </record>
+    </data>
+</odoo>

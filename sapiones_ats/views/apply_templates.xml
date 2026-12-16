@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Khung trang dùng chung cho form ứng tuyển công khai (không phụ thuộc module website). -->
+    <template id="apply_layout" name="Sapiones ATS - khung trang ứng tuyển">
+        <t t-set="company" t-value="company or (req and req.company_id) or request.env.company"/>
+        &lt;!DOCTYPE html&gt;
+        <html lang="vi">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <meta name="robots" content="noindex"/>
+                <title><t t-out="title or 'Ứng tuyển'"/> · <t t-out="company.name"/></title>
+                <style>
+                    :root { --g:#0F6E56; --gd:#0b5745; --ink:#1c2b25; --mut:#6b7c76; --line:#e3ebe8; --bg:#f4f7f6; --err:#c0392b; }
+                    * { box-sizing:border-box; }
+                    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+                           color:var(--ink); background:var(--bg); font-size:16px; line-height:1.5; }
+                    .top { background:var(--g); color:#fff; padding:22px 16px 26px; }
+                    .top .co { font-size:13px; opacity:.85; letter-spacing:.3px; text-transform:uppercase; }
+                    .top h1 { margin:6px 0 4px; font-size:22px; line-height:1.3; }
+                    .top .meta { font-size:14px; opacity:.9; }
+                    .wrap { max-width:640px; margin:-14px auto 40px; padding:0 12px; }
+                    .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 16px; margin-bottom:12px; }
+                    .card h2 { font-size:16px; margin:0 0 12px; }
+                    label.f { display:block; font-weight:600; font-size:15px; margin:12px 0 6px; }
+                    label.f:first-of-type { margin-top:0; }
+                    .req { color:var(--err); }
+                    input[type=text], input[type=tel], input[type=email], textarea {
+                        width:100%; font-size:16px; padding:12px; border:1px solid #cfdcd7; border-radius:10px; background:#fff; }
+                    input:focus, textarea:focus { outline:2px solid var(--g); outline-offset:1px; border-color:var(--g); }
+                    textarea { min-height:90px; resize:vertical; }
+                    select.sel { width:100%; font-size:16px; padding:12px; border:1px solid #cfdcd7; border-radius:10px; background:#fff; }
+                    .opt { display:flex; align-items:center; gap:10px; padding:11px 12px; border:1px solid #cfdcd7;
+                           border-radius:10px; margin-bottom:8px; cursor:pointer; }
+                    .opt input { width:20px; height:20px; accent-color:var(--g); flex:0 0 auto; }
+                    .opt:has(input:checked) { border-color:var(--g); background:#eef7f3; }
+                    .hint { color:var(--mut); font-size:13px; margin-top:4px; }
+                    .err { color:var(--err); font-size:14px; margin-top:6px; }
+                    .alert { background:#fdecea; color:var(--err); border-radius:10px; padding:12px; margin-bottom:12px; font-size:15px; }
+                    .file { border:2px dashed #b9cdc6; border-radius:12px; padding:16px; text-align:center; background:#fafcfb; }
+                    .file input { width:100%; font-size:15px; }
+                    .consent { font-size:14px; color:#33433d; }
+                    .consent p { margin:0 0 8px; }
+                    .chk { display:flex; gap:10px; align-items:flex-start; font-weight:600; font-size:15px; margin-top:8px; }
+                    .chk input { width:22px; height:22px; accent-color:var(--g); margin-top:1px; flex:0 0 auto; }
+                    .btn { width:100%; background:var(--g); color:#fff; border:0; border-radius:12px; padding:15px;
+                           font-size:17px; font-weight:700; cursor:pointer; }
+                    .btn:active { background:var(--gd); }
+                    .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+                    .jd { font-size:15px; }
+                    .jd p { margin:0 0 8px; }
+                    .done { text-align:center; padding:34px 18px; }
+                    .done .ic { width:64px; height:64px; border-radius:50%; background:#e1f5ee; color:var(--g);
+                                font-size:34px; line-height:64px; margin:0 auto 14px; }
+                    .foot { text-align:center; color:var(--mut); font-size:12px; margin-top:16px; }
+                    .foot a { color:var(--mut); }
+                </style>
+                <t t-if="turnstile_site_key">
+                    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>
+                </t>
+            </head>
+            <body>
+                <t t-out="0"/>
+                <div class="foot">Vận hành bởi <a href="https://sapiones.com" target="_blank" rel="noopener">Sapiones</a></div>
+            </body>
+        </html>
+    </template>
+
+    <!-- ===== Form ứng tuyển ===== -->
+    <template id="apply_page" name="Sapiones ATS - form ứng tuyển">
+        <t t-call="sapiones_ats.apply_layout">
+            <t t-set="title" t-value="req.job_title"/>
+            <div class="top">
+                <div class="co"><t t-out="company.name"/></div>
+                <h1><t t-out="req.job_title"/></h1>
+                <div class="meta">
+                    <t t-if="req.work_location"><t t-out="req.work_location"/></t>
+                    <t t-if="req.work_location and (req.salary_min or req.salary_max)"> · </t>
+                    <t t-if="req.salary_min or req.salary_max">
+                        Lương <t t-out="'{:,.0f}'.format(req.salary_min).replace(',', '.')" t-if="req.salary_min"/>
+                        <t t-if="req.salary_min and req.salary_max"> – </t>
+                        <t t-out="'{:,.0f}'.format(req.salary_max).replace(',', '.')" t-if="req.salary_max"/> đ
+                    </t>
+                </div>
+            </div>
+            <div class="wrap">
+                <form t-attf-action="/ung-tuyen/#{req.apply_token}/nop" method="post" enctype="multipart/form-data" novalidate="novalidate">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="src" t-att-value="src"/>
+                    <input type="hidden" name="ts" t-att-value="ts"/>
+                    <input type="hidden" name="ts_sig" t-att-value="ts_sig"/>
+                    <div class="hp" aria-hidden="true">
+                        <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"/></label>
+                    </div>
+
+                    <div class="alert" t-if="errors">
+                        <t t-if="errors.get('_form')"><t t-out="errors['_form']"/></t>
+                        <t t-else="">Vui lòng kiểm tra lại các mục được đánh dấu bên dưới.</t>
+                    </div>
+
+                    <div class="card jd" t-if="req.job_description and not errors">
+                        <h2>Mô tả công việc</h2>
+                        <t t-out="req.job_description"/>
+                    </div>
+
+                    <div class="card">
+                        <h2>Thông tin của bạn</h2>
+                        <label class="f" for="name">Họ và tên <span class="req">*</span></label>
+                        <input type="text" id="name" name="name" autocomplete="name" t-att-value="post.get('name')"/>
+                        <div class="err" t-if="errors.get('name')"><t t-out="errors['name']"/></div>
+
+                        <label class="f" for="phone">Số điện thoại <span class="req">*</span></label>
+                        <input type="tel" id="phone" name="phone" inputmode="tel" autocomplete="tel" t-att-value="post.get('phone')"/>
+                        <div class="err" t-if="errors.get('phone')"><t t-out="errors['phone']"/></div>
+
+                        <label class="f" for="email">Email <span class="req">*</span></label>
+                        <input type="email" id="email" name="email" inputmode="email" autocomplete="email" t-att-value="post.get('email')"/>
+                        <div class="hint">Kết quả và lịch phỏng vấn sẽ gửi về email này.</div>
+                        <div class="err" t-if="errors.get('email')"><t t-out="errors['email']"/></div>
+
+                        <t t-if="ask_address and ask_address != 'off'">
+                            <label class="f" for="home_state">Bạn đang ở Tỉnh / Thành phố nào? <span class="req" t-if="ask_address == 'required'">*</span></label>
+                            <select id="home_state" name="home_state" class="sel" data-vn-state="home" t-att-data-sort-stores="stores and '1' or None">
+                                <option value="">— Chọn Tỉnh / Thành phố —</option>
+                                <t t-foreach="provinces" t-as="pv">
+                                    <option t-att-value="pv.id" t-att-selected="post.get('home_state') == str(pv.id) and 'selected' or None"><t t-out="pv.name"/></option>
+                                </t>
+                            </select>
+                            <div class="err" t-if="errors.get('home_state')"><t t-out="errors['home_state']"/></div>
+                            <label class="f" for="home_ward">Phường / Xã <span class="req" t-if="ask_address == 'required'">*</span></label>
+                            <select id="home_ward" name="home_ward" class="sel" data-vn-ward="home" t-att-data-selected="post.get('home_ward') or ''">
+                                <option value="">— Chọn Tỉnh / TP trước —</option>
+                            </select>
+                            <div class="hint">Địa giới mới 2025: Tỉnh/Thành phố → Phường/Xã. Dùng để gợi ý cửa hàng gần nơi bạn ở.</div>
+                            <div class="err" t-if="errors.get('home_ward')"><t t-out="errors['home_ward']"/></div>
+                        </t>
+                    </div>
+
+                    <div class="card">
+                        <h2>CV của bạn <span class="req">*</span></h2>
+                        <div class="file">
+                            <input type="file" name="cv" accept=".pdf,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"/>
+                            <div class="hint">PDF, DOCX, JPG hoặc PNG · tối đa 10 MB. Có thể chụp ảnh CV bằng điện thoại.</div>
+                        </div>
+                        <div class="err" t-if="errors.get('cv')"><t t-out="errors['cv']"/></div>
+                        <div class="hint" t-if="errors and not errors.get('cv')">Vì lý do bảo mật, vui lòng chọn lại tệp CV.</div>
+                    </div>
+
+                    <div class="card" t-if="stores">
+                        <h2>Cửa hàng bạn muốn làm việc</h2>
+                        <div class="hint">Chọn tối đa 3 cửa hàng, theo thứ tự ưu tiên.</div>
+                        <t t-foreach="[('store_1', 'Ưu tiên 1', True), ('store_2', 'Ưu tiên 2', False), ('store_3', 'Ưu tiên 3', False)]" t-as="sk">
+                            <label class="f" t-att-for="sk[0]"><t t-out="sk[1]"/> <span class="req" t-if="sk[2]">*</span></label>
+                            <select t-att-id="sk[0]" t-att-name="sk[0]" class="sel" data-stores="1">
+                                <option value="">— <t t-out="sk[2] and 'Chọn cửa hàng' or 'Không chọn'"/> —</option>
+                                <t t-foreach="stores" t-as="st">
+                                    <option t-att-value="st.id" t-att-data-state="st.state_id.id or None" t-att-selected="post.get(sk[0]) == str(st.id) and 'selected' or None">
+                                        <t t-out="st.name"/><t t-if="st.address"> — <t t-out="st.address"/></t>
+                                    </option>
+                                </t>
+                            </select>
+                        </t>
+                        <div class="err" t-if="errors.get('store_1')"><t t-out="errors['store_1']"/></div>
+                    </div>
+
+                    <div class="card" t-if="questions">
+                        <h2>Vài câu hỏi nhanh</h2>
+                        <t t-foreach="questions" t-as="q">
+                            <t t-set="key" t-value="'q_%s' % q.id"/>
+                            <label class="f">
+                                <t t-out="q.name"/> <span class="req" t-if="q.required">*</span>
+                            </label>
+                            <div class="hint" t-if="q.help_text"><t t-out="q.help_text"/></div>
+                            <t t-if="q.qtype == 'choice'">
+                                <t t-foreach="q.option_ids" t-as="o">
+                                    <label class="opt">
+                                        <input type="radio" t-att-name="key" t-att-value="o.id"
+                                               t-att-checked="post.get(key) == str(o.id) and 'checked' or None"/>
+                                        <span><t t-out="o.name"/></span>
+                                    </label>
+                                </t>
+                            </t>
+                            <t t-else="">
+                                <textarea t-att-name="key" maxlength="2000"><t t-out="post.get(key) or ''"/></textarea>
+                            </t>
+                            <div class="err" t-if="errors.get(key)"><t t-out="errors[key]"/></div>
+                        </t>
+                    </div>
+
+                    <div class="card" t-if="consent">
+                        <h2>Đồng ý xử lý dữ liệu cá nhân</h2>
+                        <div class="consent"><t t-out="consent.body"/></div>
+                        <p class="text-muted" style="font-size:13px">Mỗi mục một lựa chọn riêng. Căn cứ: Luật Bảo vệ dữ liệu cá nhân
+                            số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.</p>
+                        <label class="chk">
+                            <input type="checkbox" name="consent" value="1"/>
+                            <span>Tôi đồng ý để công ty xử lý hồ sơ của tôi cho vị trí này. <span class="req">*</span>
+                                <small>Bắt buộc để nộp: không có mục này công ty không xem được hồ sơ.</small></span>
+                        </label>
+                        <div class="err" t-if="errors.get('consent')"><t t-out="errors['consent']"/></div>
+                        <label class="chk">
+                            <input type="checkbox" name="consent_keep" value="1"/>
+                            <span>(Không bắt buộc) Giữ hồ sơ của tôi tối đa <t t-out="consent.retention_days or 180"/> ngày để xét các vị trí khác.
+                                <small>Không chọn: nếu không trúng tuyển, hồ sơ bị xoá.</small></span>
+                        </label>
+                        <t t-if="consent.ai_body">
+                            <div class="consent" style="margin-top:14px"><t t-out="consent.ai_body"/></div>
+                            <label class="chk">
+                                <input type="checkbox" name="consent_ai" value="1"/>
+                                <span>(Không bắt buộc) Tôi đồng ý cho AI đọc CV và phỏng vấn sơ bộ với AI.
+                                    <small>Không chọn: bạn không bị bất lợi. Công ty xem hồ sơ bằng người và mời phỏng vấn thường.</small></span>
+                            </label>
+                        </t>
+                    </div>
+
+                    <div class="card" t-if="turnstile_site_key">
+                        <div class="cf-turnstile" t-att-data-sitekey="turnstile_site_key" data-language="vi"/>
+                    </div>
+
+                    <button type="submit" class="btn">Nộp hồ sơ</button>
+                </form>
+                <script t-if="ask_address and ask_address != 'off'" src="/sapiones_ats/static/src/vn_address.js"/>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===== Nộp xong ===== -->
+    <template id="apply_done" name="Sapiones ATS - đã nộp">
+        <t t-call="sapiones_ats.apply_layout">
+            <t t-set="title" t-value="'Đã nộp hồ sơ'"/>
+            <div class="top">
+                <div class="co"><t t-out="req.company_id.name or request.env.company.name"/></div>
+                <h1><t t-out="req.job_title"/></h1>
+            </div>
+            <div class="wrap">
+                <div class="card done">
+                    <div class="ic">✓</div>
+                    <h2 style="font-size:20px">Đã nộp hồ sơ thành công</h2>
+                    <p>Cảm ơn bạn! Chúng tôi đã gửi email xác nhận và sẽ liên hệ với bạn sớm.</p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===== Tin đã đóng / không tồn tại ===== -->
+    <template id="apply_closed" name="Sapiones ATS - tin đã đóng">
+        <t t-call="sapiones_ats.apply_layout">
+            <t t-set="title" t-value="'Tin tuyển dụng'"/>
+            <div class="top">
+                <div class="co"><t t-out="(req and req.company_id.name) or request.env.company.name"/></div>
+                <h1 t-if="req"><t t-out="req.job_title"/></h1>
+                <h1 t-else="">Tin tuyển dụng</h1>
+            </div>
+            <div class="wrap">
+                <div class="card done">
+                    <h2 style="font-size:20px">Vị trí này hiện không nhận hồ sơ</h2>
+                    <p>Tin tuyển dụng đã đóng hoặc đường link không còn hiệu lực.</p>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

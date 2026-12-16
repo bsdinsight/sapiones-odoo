@@ -1,0 +1,739 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================= Vùng / Cửa hàng ================= -->
+    <record id="view_region_list" model="ir.ui.view">
+        <field name="name">sapiones.store.region.list</field>
+        <field name="model">sapiones.store.region</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="store_count"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_region" model="ir.actions.act_window">
+        <field name="name">Vùng</field>
+        <field name="res_model">sapiones.store.region</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="view_store_list" model="ir.ui.view">
+        <field name="name">sapiones.store.list</field>
+        <field name="model">sapiones.store</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="region_id"/>
+                <field name="manager_ids" widget="many2many_tags"/>
+                <field name="address" optional="show"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_store_form" model="ir.ui.view">
+        <field name="name">sapiones.store.form</field>
+        <field name="model">sapiones.store</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Tên cửa hàng"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="region_id"/>
+                            <field name="address"/>
+                        </group>
+                        <group>
+                            <field name="manager_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_store_search" model="ir.ui.view">
+        <field name="name">sapiones.store.search</field>
+        <field name="model">sapiones.store</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="region_id"/>
+                <filter name="g_region" string="Vùng" context="{'group_by': 'region_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_store" model="ir.actions.act_window">
+        <field name="name">Cửa hàng</field>
+        <field name="res_model">sapiones.store</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ================= Chỉ tiêu tháng ================= -->
+    <record id="view_target_list" model="ir.ui.view">
+        <field name="name">sapiones.headcount.target.list</field>
+        <field name="model">sapiones.headcount.target</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="month" widget="date" options="{'format': 'MM/yyyy'}"/>
+                <field name="store_id" options="{'no_create': True}"/>
+                <field name="region_id" optional="show"/>
+                <field name="job_title"/>
+                <field name="employment_type"/>
+                <field name="target" sum="Tổng"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_target_search" model="ir.ui.view">
+        <field name="name">sapiones.headcount.target.search</field>
+        <field name="model">sapiones.headcount.target</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="store_id"/>
+                <field name="job_title"/>
+                <filter name="f_month" string="Tháng" date="month"/>
+                <filter name="g_month" string="Theo tháng" context="{'group_by': 'month:month'}"/>
+                <filter name="g_store" string="Theo cửa hàng" context="{'group_by': 'store_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_target" model="ir.actions.act_window">
+        <field name="name">Chỉ tiêu tuyển theo tháng</field>
+        <field name="res_model">sapiones.headcount.target</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- ================= Trường thông tin nhận việc ================= -->
+    <record id="view_onboard_field_list" model="ir.ui.view">
+        <field name="name">sapiones.onboard.field.list</field>
+        <field name="model">sapiones.onboard.field</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="input_type"/>
+                <field name="regex" optional="show"/>
+                <field name="min_len" optional="hide"/>
+                <field name="max_len" optional="hide"/>
+                <field name="hint" optional="show"/>
+                <field name="required"/>
+                <field name="sensitive"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_onboard_field" model="ir.actions.act_window">
+        <field name="name">Trường thông tin nhận việc</field>
+        <field name="res_model">sapiones.onboard.field</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p>Danh sách trường ứng viên tự nhập khi xác nhận nhận việc. "Mã trường" là khoá khi đồng bộ sang hệ thống HR
+               (vd. tên trường trong Workday) — chỉnh theo đặc tả của hệ thống đích.</p>
+        </field>
+    </record>
+
+    <!-- ================= Nhật ký kiểm tra ================= -->
+    <record id="view_audit_list" model="ir.ui.view">
+        <field name="name">sapiones.ats.audit.list</field>
+        <field name="model">sapiones.ats.audit</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="create_date"/>
+                <field name="user_id"/>
+                <field name="action"/>
+                <field name="res_name"/>
+                <field name="old_value"/>
+                <field name="new_value"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_audit_search" model="ir.ui.view">
+        <field name="name">sapiones.ats.audit.search</field>
+        <field name="model">sapiones.ats.audit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="res_name"/>
+                <field name="user_id"/>
+                <filter name="g_action" string="Thao tác" context="{'group_by': 'action'}"/>
+                <filter name="g_user" string="Người thực hiện" context="{'group_by': 'user_id'}"/>
+                <filter name="f_date" string="Ngày" date="create_date"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_audit" model="ir.actions.act_window">
+        <field name="name">Nhật ký kiểm tra</field>
+        <field name="res_model">sapiones.ats.audit</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- ================= Người dùng tuyển dụng ================= -->
+    <record id="view_ats_users_list" model="ir.ui.view">
+        <field name="name">res.users.ats.list</field>
+        <field name="model">res.users</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="name"/>
+                <field name="login"/>
+                <field name="ats_role"/>
+                <field groups="sapiones_ats.group_multi_store" name="ats_store_ids" widget="many2many_tags"/>
+                <field groups="sapiones_ats.group_multi_store" name="ats_region_ids" widget="many2many_tags"/>
+                <field name="login_date" string="Đăng nhập gần nhất"/>
+                <field name="ats_days_inactive"/>
+                <field name="active" widget="boolean"/>
+                <button name="action_ats_edit_scope" type="object" string="Phạm vi" icon="fa-sitemap"/>
+                <button name="action_ats_reset_password" type="object" string="Đặt lại mật khẩu" icon="fa-key"
+                        confirm="Gửi email đặt lại mật khẩu cho người dùng này?"/>
+                <button name="action_ats_lock" type="object" string="Khoá" icon="fa-lock" invisible="not active"
+                        confirm="Khoá tài khoản này? Người dùng sẽ không đăng nhập được."/>
+                <button name="action_ats_unlock" type="object" string="Mở khoá" icon="fa-unlock" invisible="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_ats_users_search" model="ir.ui.view">
+        <field name="name">res.users.ats.search</field>
+        <field name="model">res.users</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="login"/>
+                <filter name="f_active" string="Đang hoạt động" domain="[('active', '=', True)]"/>
+                <filter name="f_locked" string="Đã khoá" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_ats_users" model="ir.actions.server">
+        <field name="name">Người dùng tuyển dụng</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="state">code</field>
+        <field name="group_ids" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        <field name="code">
+sm = env.ref('sapiones_ats.group_ats_sm'); hr = env.ref('hr.group_hr_user')
+days = env['sapiones.ats.config']._get().inactive_user_days or 60
+users = env['res.users'].sudo().with_context(active_test=False).search([('share', '=', False)]).filtered(
+    lambda u: u.has_group('sapiones_ats.group_ats_sm') or u.has_group('hr.group_hr_user'))
+inactive = users.filtered(lambda u: u.active and u.ats_days_inactive &gt;= days)
+action = {
+    'type': 'ir.actions.act_window', 'name': 'Người dùng tuyển dụng', 'res_model': 'res.users',
+    'view_mode': 'list', 'domain': [('id', 'in', users.ids)],
+    'views': [(env.ref('sapiones_ats.view_ats_users_list').id, 'list')],
+    'search_view_id': [env.ref('sapiones_ats.view_ats_users_search').id],
+    'context': {'active_test': False, 'search_default_f_active': 1},
+    'help': '&lt;p&gt;%s tài khoản lâu không đăng nhập (≥ %s ngày) — xem cột "Số ngày chưa đăng nhập" để rà soát và khoá.&lt;/p&gt;' % (len(inactive), days),
+}
+        </field>
+    </record>
+    <record id="action_ats_user_new" model="ir.actions.act_window">
+        <field name="name">Tạo tài khoản tuyển dụng</field>
+        <field name="res_model">sapiones.ats.user.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="view_ats_user_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.ats.user.wizard.form</field>
+        <field name="model">sapiones.ats.user.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="user_id" invisible="not user_id"/>
+                    <field name="name"/>
+                    <field name="email" readonly="user_id"/>
+                    <field name="role" widget="radio" options="{'horizontal': true}"/>
+                    <field groups="sapiones_ats.group_multi_store" name="store_ids" widget="many2many_tags" invisible="role == 'hr'" options="{'no_create': True}"/>
+                    <field groups="sapiones_ats.group_multi_store" name="region_ids" widget="many2many_tags" invisible="role == 'sm'" options="{'no_create': True}"/>
+                </group>
+                <p class="text-muted" invisible="user_id">Tài khoản mới nhận email mời đặt mật khẩu. Đăng nhập bằng email.</p>
+                <footer>
+                    <button name="action_confirm" type="object" string="Lưu" class="btn-primary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ================= Đồng bộ hệ thống HR ================= -->
+    <record id="view_sync_job_list" model="ir.ui.view">
+        <field name="name">sapiones.hris.sync.job.list</field>
+        <field name="model">sapiones.hris.sync.job</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="provider"/>
+                <field name="total"/>
+                <field name="ok_count"/>
+                <field name="error_count"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state != 'done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_sync_job_form" model="ir.ui.view">
+        <field name="name">sapiones.hris.sync.job.form</field>
+        <field name="model">sapiones.hris.sync.job</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_run_now" type="object" string="Xử lý ngay" class="btn-primary" invisible="state == 'done'"/>
+                    <button name="action_retry_errors" type="object" string="Thử lại các dòng lỗi" invisible="not error_count"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="provider"/>
+                        </group>
+                        <group>
+                            <field name="progress" widget="progressbar"/>
+                            <field name="total"/>
+                            <field name="ok_count"/>
+                            <field name="error_count"/>
+                            <field name="skipped_count"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list decoration-success="state == 'ok'" decoration-danger="state == 'error'" decoration-muted="state == 'skipped'">
+                            <field name="candidate_id"/>
+                            <field name="state"/>
+                            <field name="external_id"/>
+                            <field name="message"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_sync_job" model="ir.actions.act_window">
+        <field name="name">Lượt đồng bộ hệ thống HR</field>
+        <field name="res_model">sapiones.hris.sync.job</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_sync_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.hris.sync.wizard.form</field>
+        <field name="model">sapiones.hris.sync.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="provider_label"/>
+                    <field name="candidate_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="eligible_count"/>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="not blocked_info">
+                    <b>Chưa đủ điều kiện (sẽ bỏ qua):</b>
+                    <field name="blocked_info" nolabel="1"/>
+                </div>
+                <footer>
+                    <button name="action_sync" type="object" string="Đồng bộ" class="btn-primary" invisible="not eligible_count"/>
+                    <button name="action_export" type="object" string="Xuất tệp nhập tay" icon="fa-download"/>
+                    <button special="cancel" string="Đóng"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ================= Wizard ứng viên ================= -->
+    <record id="view_transfer_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.candidate.transfer.wizard.form</field>
+        <field name="model">sapiones.candidate.transfer.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Chuyển trọn hồ sơ (CV, câu trả lời, lịch, điểm, ghi chú). Cửa hàng trưởng cũ không còn xem
+                    được ứng viên. Lịch đang hẹn với cửa hàng trưởng cũ sẽ bị huỷ (có email báo) để cửa hàng mới xếp lại.</p>
+                <group>
+                    <field name="candidate_ids" widget="many2many_tags" readonly="1"/>
+                    <field groups="sapiones_ats.group_multi_store" name="store_id" options="{'no_create': True}"/>
+                    <field name="note"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Chuyển" class="btn-primary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_onboard_date_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.onboard.date.wizard.form</field>
+        <field name="model">sapiones.onboard.date.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="candidate_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="onboard_date"/>
+                    <field name="send_offer"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Xác nhận" class="btn-primary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_mass_update_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.mass.update.wizard.form</field>
+        <field name="model">sapiones.mass.update.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group invisible="checked">
+                    <field name="candidate_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="action" widget="radio"/>
+                    <field name="new_status" invisible="action != 'status'" required="action == 'status'"/>
+                    <field name="reason_id" invisible="action != 'status' or new_status not in ('screen_failed', 'interview_failed')"
+                           options="{'no_create': True}"/>
+                    <field groups="sapiones_ats.group_multi_store" name="store_id" invisible="action != 'store'" options="{'no_create': True}"/>
+                    <field name="onboard_date" invisible="action != 'onboard_date'"/>
+                    <field name="send_email" invisible="action == 'email'"/>
+                    <field name="template_id" invisible="action != 'email' and not send_email" options="{'no_create': True}"/>
+                </group>
+                <field name="checked" invisible="1"/>
+                <div invisible="not checked">
+                    <h3>Xác nhận trước khi thực hiện</h3>
+                    <p>Sẽ cập nhật <b><field name="ok_count" class="oe_inline"/></b> ứng viên,
+                       gửi <b><field name="email_count" class="oe_inline"/></b> email.</p>
+                    <div class="alert alert-warning" role="alert" invisible="not skip_info">
+                        <b>Bỏ qua:</b> <field name="skip_info" nolabel="1"/>
+                    </div>
+                </div>
+                <footer>
+                    <button name="action_check" type="object" string="Kiểm tra" class="btn-primary" invisible="checked"/>
+                    <button name="action_execute" type="object" string="Thực hiện" class="btn-primary" invisible="not checked or not ok_count"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ================= Nhập Excel ================= -->
+    <record id="view_import_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.ats.import.wizard.form</field>
+        <field name="model">sapiones.ats.import.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="kind"/>
+                        <button name="action_template" type="object" string="Tải tệp mẫu" icon="fa-download" class="btn-link"/>
+                    </group>
+                    <group>
+                        <field name="file" filename="filename"/>
+                        <field name="filename" invisible="1"/>
+                    </group>
+                </group>
+                <field name="previewed" invisible="1"/>
+                <div class="alert alert-success" role="alert" invisible="not done_info"><field name="done_info" nolabel="1"/></div>
+                <div invisible="not previewed">
+                    <p><b><field name="ok_count" class="oe_inline"/></b> dòng hợp lệ ·
+                       <b class="text-danger"><field name="error_count" class="oe_inline"/></b> dòng lỗi</p>
+                    <field name="line_ids" readonly="1">
+                        <list decoration-danger="state == 'error'" decoration-success="state == 'done'">
+                            <field name="row_no"/>
+                            <field name="state"/>
+                            <field name="message"/>
+                            <field name="raw"/>
+                        </list>
+                    </field>
+                </div>
+                <footer>
+                    <button name="action_preview" type="object" string="Xem trước" class="btn-primary"/>
+                    <button name="action_import" type="object" string="Nhập các dòng hợp lệ" class="btn-primary"
+                            invisible="not previewed or not ok_count"/>
+                    <button name="action_error_file" type="object" string="Tải tệp lỗi" icon="fa-download"
+                            invisible="not error_count"/>
+                    <button special="cancel" string="Đóng"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_import_wizard" model="ir.actions.act_window">
+        <field name="name">Nhập dữ liệu từ Excel</field>
+        <field name="res_model">sapiones.ats.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- ================= Hành động hàng loạt trên danh sách ứng viên (menu "Thao tác") ================= -->
+    <record id="action_server_mass_update" model="ir.actions.server">
+        <field name="name">Cập nhật hàng loạt</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="binding_model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="group_ids" eval="[(4, ref('hr.group_hr_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.act_window', 'name': 'Cập nhật hàng loạt', 'res_model': 'sapiones.mass.update.wizard', 'view_mode': 'form', 'target': 'new', 'context': {'default_candidate_ids': records.ids}}</field>
+    </record>
+    <record id="action_server_onboard_date" model="ir.actions.server">
+        <field name="name">Đặt ngày nhận việc</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="binding_model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_open_onboard_date()</field>
+    </record>
+    <record id="action_server_sync" model="ir.actions.server">
+        <field name="name">Đồng bộ sang hệ thống HR</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="binding_model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('hr.group_hr_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_open_sync()</field>
+    </record>
+    <record id="action_server_transfer" model="ir.actions.server">
+        <field name="name">Chuyển cửa hàng</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="binding_model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="group_ids" eval="[(6, 0, [ref('sapiones_ats.group_multi_store')])]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_open_transfer()</field>
+    </record>
+
+    <!-- ================= Ứng viên: thêm trường / nút Đợt C ================= -->
+    <record id="view_candidate_form_c" model="ir.ui.view">
+        <field name="name">sapiones.candidate.form.c</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_form_ats"/>
+        <field name="arch" type="xml">
+            <button name="action_send_review" position="before">
+                <button name="action_open_onboard_date" type="object" string="Đặt ngày nhận việc" class="btn-primary"
+                        invisible="ats_status != 'interview_passed' or onboard_date"/>
+                <button name="action_send_offer" type="object" string="Gửi thư mời nhận việc" class="btn-primary"
+                        invisible="ats_status != 'interview_passed' or not onboard_date or offer_state == 'sent'"
+                        confirm="Gửi email mời nhận việc kèm link xác nhận?"/>
+                <button name="action_send_offer" type="object" string="Gửi lại thư mời"
+                        invisible="ats_status != 'interview_passed' or offer_state != 'sent'"/>
+                <button name="action_open_sync" type="object" string="Đồng bộ HR" groups="hr.group_hr_user"
+                        invisible="ats_status != 'wait_onboard' or sync_status == 'synced'"/>
+                <button name="action_no_join" type="object" string="Không đến nhận việc" groups="hr.group_hr_user"
+                        invisible="ats_status != 'wait_onboard'" confirm="Ghi nhận ứng viên không đến nhận việc? Ứng viên bị trừ khỏi số đậu."/>
+                <button name="action_open_transfer" type="object" string="Chuyển cửa hàng" groups="sapiones_ats.group_multi_store"
+                        invisible="ats_status in ('screen_failed', 'interview_failed', 'declined')"/>
+            </button>
+            <field name="source_channel_id" position="after">
+                <field groups="sapiones_ats.group_multi_store" name="store_id" readonly="1"/>
+                <field groups="sapiones_ats.group_multi_store" name="region_id"/>
+                <field name="employment_type"/>
+            </field>
+            <page name="screening" position="inside">
+                <group string="Cửa hàng ứng viên chọn" invisible="not store_pref_ids">
+                    <field groups="sapiones_ats.group_multi_store" name="store_pref_ids" nolabel="1" colspan="2" readonly="1">
+                        <list><field name="priority"/><field name="store_id"/></list>
+                    </field>
+                </group>
+                <group string="AI chấm CV (tham khảo)" invisible="ai_cv_state == 'none'">
+                    <field name="ai_cv_state"/>
+                    <field name="ai_cv_score"/>
+                    <field name="ai_cv_summary"/>
+                </group>
+            </page>
+            <page name="consent" position="before">
+                <page string="Nhận việc" name="onboarding" invisible="ats_status not in ('interview_passed', 'wait_onboard', 'declined')">
+                    <group>
+                        <group string="Mời nhận việc">
+                            <field name="onboard_date"/>
+                            <field name="offer_state"/>
+                            <field name="offer_sent_at"/>
+                            <field name="offer_expires_at"/>
+                            <field name="offer_responded_at"/>
+                            <field name="offer_decline_reason" invisible="offer_state != 'declined'"/>
+                        </group>
+                        <group string="Đồng bộ hệ thống HR" groups="hr.group_hr_user">
+                            <field name="sync_status" widget="badge" decoration-success="sync_status == 'synced'"
+                                   decoration-danger="sync_status == 'error'" decoration-warning="sync_status == 'resync'"/>
+                            <field name="external_hris_id"/>
+                            <field name="synced_at"/>
+                            <field name="sync_error" invisible="sync_status != 'error'"/>
+                            <field name="sensitive_purged_at" invisible="not sensitive_purged_at"/>
+                        </group>
+                    </group>
+                    <field name="onboard_value_ids" readonly="1" groups="hr.group_hr_user">
+                        <list>
+                            <field name="field_id"/>
+                            <field name="code" optional="hide"/>
+                            <field name="value_display"/>
+                            <field name="sensitive" widget="boolean"/>
+                            <button name="action_reveal" type="object" string="Xem đầy đủ" icon="fa-eye"
+                                    invisible="not sensitive" groups="hr.group_hr_user"/>
+                        </list>
+                    </field>
+                </page>
+                <page groups="sapiones_ats.group_multi_store" string="Chuyển cửa hàng" name="transfers" invisible="not transfer_ids">
+                    <field groups="sapiones_ats.group_multi_store" name="transfer_ids" readonly="1">
+                        <list><field name="create_date"/><field name="from_store_id"/><field name="to_store_id"/>
+                              <field name="user_id"/><field name="note"/></list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_candidate_list_c" model="ir.ui.view">
+        <field name="name">sapiones.candidate.list.c</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_list_ats"/>
+        <field name="arch" type="xml">
+            <field name="source_channel_id" position="before">
+                <field groups="sapiones_ats.group_multi_store" name="store_id" optional="show"/>
+                <field groups="sapiones_ats.group_multi_store" name="region_id" optional="hide"/>
+                <field name="employment_type" optional="hide"/>
+                <field name="ai_cv_score" optional="hide"/>
+            </field>
+            <field name="ats_status" position="after">
+                <field name="onboard_date" optional="hide"/>
+                <field name="sync_status" optional="hide" widget="badge" decoration-success="sync_status == 'synced'"
+                       decoration-danger="sync_status == 'error'" decoration-warning="sync_status == 'resync'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_candidate_kanban_c" model="ir.ui.view">
+        <field name="name">sapiones.candidate.kanban.c</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_kanban_ats"/>
+        <field name="arch" type="xml">
+            <field name="screening_knockout" position="after">
+                <field name="ai_cv_score"/>
+                <field name="ai_cv_state"/>
+            </field>
+            <field name="source_channel_id" position="before">
+                <field groups="sapiones_ats.group_multi_store" name="store_id" class="badge text-bg-info"/>
+                <span t-if="record.ai_cv_state.raw_value == 'done'" class="badge text-bg-light" title="AI chấm CV (tham khảo)">
+                    AI <t t-esc="record.ai_cv_score.raw_value"/>
+                </span>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_candidate_search_c" model="ir.ui.view">
+        <field name="name">sapiones.candidate.search.c</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_search_ats"/>
+        <field name="arch" type="xml">
+            <field name="requisition_id" position="after">
+                <field groups="sapiones_ats.group_multi_store" name="store_id"/>
+                <field groups="sapiones_ats.group_multi_store" name="region_id"/>
+            </field>
+            <filter name="f_dup" position="after">
+                <filter name="f_wait_sync" string="Chờ đồng bộ HR" domain="[('ats_status', '=', 'wait_onboard'), ('sync_status', 'in', ('not_synced', 'error', 'resync'))]"/>
+                <filter name="f_overdue" string="Quá hạn ở một bước (≥ 3 ngày)"
+                        domain="[('ats_status', 'in', ('submitted', 'hr_review', 'wait_schedule', 'interview_passed')), ('status_date', '&lt;', (context_today() - relativedelta(days=3)).strftime('%Y-%m-%d'))]"/>
+                <filter name="f_apply_date" string="Ngày nộp" date="create_date"/>
+            </filter>
+            <filter name="g_status" position="after">
+                <filter groups="sapiones_ats.group_multi_store" name="g_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                <filter groups="sapiones_ats.group_multi_store" name="g_region" string="Vùng" context="{'group_by': 'region_id'}"/>
+                <filter name="g_job" string="Vị trí" context="{'group_by': 'job_title'}"/>
+                <filter name="g_type" string="Loại hình" context="{'group_by': 'employment_type'}"/>
+                <filter name="g_month" string="Tháng nộp" context="{'group_by': 'create_date:month'}"/>
+                <filter name="g_reason" string="Lý do loại" context="{'group_by': 'reject_reason_id'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <!-- ================= Yêu cầu tuyển dụng: cửa hàng, loại hình, Facebook ================= -->
+    <record id="view_requisition_form_c" model="ir.ui.view">
+        <field name="name">sapiones.recruitment.requisition.form.c</field>
+        <field name="model">sapiones.recruitment.requisition</field>
+        <field name="inherit_id" ref="sapiones_ats.view_requisition_form_ats"/>
+        <field name="arch" type="xml">
+            <button name="action_open_apply_form" position="after">
+                <button name="action_distribute" type="object" string="Đăng tin đa kênh" icon="fa-bullhorn"
+                        invisible="state != 'approved'" confirm="Đăng tin này lên các kênh tự động đang bật (fanpage, tuyendung.sapiones.com, feed việc làm)?"/>
+            </button>
+            <field name="work_location" position="after">
+                <field groups="sapiones_ats.group_multi_store" name="store_ids" widget="many2many_tags" options="{'no_create': True}"
+                       placeholder="Để trống = mọi cửa hàng"/>
+                <field name="employment_type"/>
+                <field name="fb_posted_at" invisible="not fb_posted_at"/>
+                <field name="in_feed"/>
+            </field>
+            <xpath expr="//page[@name='apply']" position="after">
+                <page string="Đăng tin" name="postings">
+                    <p class="text-muted">Kênh tự động: các fanpage chọn bên dưới, tuyendung.sapiones.com, feed việc làm (XML).
+                        Nhóm Facebook, TopCV, VietnamWorks, Zalo: dùng bộ nội dung + flyer + QR để dán tay.</p>
+                    <field name="posting_ids" readonly="1">
+                        <list decoration-success="state == 'posted'" decoration-danger="state == 'error'" decoration-muted="state == 'closed'">
+                            <field name="create_date"/>
+                            <field name="channel"/>
+                            <field name="state"/>
+                            <field name="external_ref"/>
+                            <field name="url" widget="url"/>
+                            <field name="message"/>
+                            <field name="user_id"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ================= Cấu hình: thêm Đợt C ================= -->
+    <record id="view_ats_config_form_c" model="ir.ui.view">
+        <field name="name">sapiones.ats.config.form.c</field>
+        <field name="model">sapiones.ats.config</field>
+        <field name="inherit_id" ref="sapiones_ats.view_ats_config_form"/>
+        <field name="arch" type="xml">
+            <field name="ai_question_count" position="after">
+                <field name="ai_cv_scoring"/>
+            </field>
+            <xpath expr="//sheet" position="inside">
+                <group>
+                    <group string="Nhận việc &amp; dữ liệu cá nhân">
+                        <field name="offer_valid_days"/>
+                        <field name="purge_after_sync_days"/>
+                        <field name="purge_cv_after_sync"/>
+                    </group>
+                    <group string="Kết nối hệ thống HR">
+                        <field name="hris_connector_id" options="{'no_quick_create': True}"
+                               placeholder="Chưa chọn = chỉ xuất tệp nhập tay"/>
+                        <field name="hris_kind" invisible="not hris_connector_id"/>
+                        <button name="action_open_connector" type="object" string="Quản lý kết nối" icon="fa-plug"
+                                class="btn-link ps-0" colspan="2"/>
+                    </group>
+                </group>
+                <group>
+                    <group string="Quét virus tệp CV (ClamAV)">
+                        <field name="clamav_host"/>
+                        <field name="clamav_port"/>
+                        <field name="clamav_fail_closed"/>
+                    </group>
+                    <group string="Đăng tin tự động">
+                        <field name="auto_post_on_approve"/>
+                        <field name="post_facebook"/>
+                        <field name="post_jobboard"/>
+                        <field name="feed_enabled"/>
+                        <field name="feed_url" widget="CopyClipboardChar" invisible="not feed_enabled"/>
+                    </group>
+                    <group string="Gửi dữ liệu ra ngoài" groups="base.group_system">
+                        <div class="text-muted small" colspan="2">
+                            Mỗi tính năng gửi dữ liệu tới dịch vụ bên ngoài chỉ chạy khi được bật ở đây.
+                            Rê chuột vào từng ô để xem dữ liệu nào được gửi.
+                        </div>
+                        <field name="allow_facebook"/>
+                        <field name="allow_jobboard"/>
+                        <field name="allow_turnstile"/>
+                    </group>
+                    <group string="Fanpage tuyển dụng &amp; tài khoản">
+                        <field name="posting_account_count"/>
+                        <field name="meta_app_ready" readonly="1"/>
+                        <button name="action_open_posting_accounts" type="object" string="Quản lý fanpage" icon="fa-facebook-square"
+                                class="btn-link ps-0" colspan="2"/>
+                        <field name="inactive_user_days"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

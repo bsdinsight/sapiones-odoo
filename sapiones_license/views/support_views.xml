@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_support_request_form" model="ir.ui.view">
+        <field name="name">sapiones.support.request.form</field>
+        <field name="model">sapiones.support.request</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send" type="object" string="Gửi BSD" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-success" role="alert" invisible="state != 'sent'">
+                        Đã gửi BSD, mã yêu cầu <field name="ticket_number" class="d-inline fw-bold"/>.
+                        BSD phản hồi qua email của bạn.
+                    </div>
+                    <div class="oe_title">
+                        <label for="subject"/>
+                        <h1><field name="subject" placeholder="Ví dụ: Không xuất được bảng lương tháng 12"
+                                   readonly="state == 'sent'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="priority" readonly="state == 'sent'"/>
+                        </group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="sent_at" invisible="state != 'sent'"/>
+                            <field name="portal_url" widget="url" invisible="not portal_url"/>
+                        </group>
+                    </group>
+                    <field name="description" readonly="state == 'sent'"
+                           placeholder="Bạn đang làm gì, ở màn hình nào, hệ thống báo gì. Có ảnh chụp màn hình càng tốt."/>
+                    <field name="attachment_ids" widget="many2many_binary" readonly="state == 'sent'"/>
+                    <div class="text-muted small mt-2">
+                        Kèm theo yêu cầu, hệ thống gửi BSD tên workspace, gói đang dùng và phiên bản phân hệ
+                        để xử lý nhanh hơn. Không gửi dữ liệu nhân sự.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_support_request_list" model="ir.ui.view">
+        <field name="name">sapiones.support.request.list</field>
+        <field name="model">sapiones.support.request</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="create_date" string="Ngày tạo"/>
+                <field name="subject"/>
+                <field name="priority"/>
+                <field name="user_id"/>
+                <field name="ticket_number"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_support_request" model="ir.actions.act_window">
+        <field name="name">Yêu cầu hỗ trợ</field>
+        <field name="res_model">sapiones.support.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Gửi câu hỏi hoặc báo lỗi cho BSD</p>
+            <p>BSD nhận yêu cầu và phản hồi qua email của bạn.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_support_root" name="Hỗ trợ" sequence="95"/>
+    <menuitem id="menu_support_request" name="Gửi yêu cầu" parent="menu_support_root"
+              action="action_support_request" sequence="10"/>
+</odoo>

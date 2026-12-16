@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_upgrade_full" model="ir.actions.act_url">
+        <field name="name">Nâng cấp lên Sapiones đầy đủ</field>
+        <field name="url">https://register.sapiones.com</field>
+        <field name="target">new</field>
+    </record>
+    <menuitem id="menu_upgrade_full" name="Nâng cấp lên Sapiones đầy đủ"
+              parent="sapiones_recruitment_vn.menu_recruitment_root" action="action_upgrade_full"
+              sequence="999" groups="base.group_system"/>
+</odoo>

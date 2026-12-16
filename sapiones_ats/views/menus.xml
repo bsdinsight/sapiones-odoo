@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu Tuyển dụng, thứ tự luồng chính:
+         Yêu cầu tuyển dụng · Tin đăng · Ứng viên · Phỏng vấn · Báo cáo · Cấu hình.
+         Giữ nguyên XML id cũ (chỉ đổi cha / thứ tự) để link và quyền không đổi. -->
+
+    <!-- ===== 1. Yêu cầu tuyển dụng (của sapiones_recruitment_vn) ===== -->
+    <menuitem id="sapiones_recruitment_vn.menu_requisition" name="Yêu cầu tuyển dụng"
+        parent="sapiones_recruitment_vn.menu_recruitment_root" sequence="10"/>
+
+    <!-- ===== 2. Tin đăng ===== -->
+    <record id="action_requisition_posted" model="ir.actions.act_window">
+        <field name="name">Tin đăng</field>
+        <field name="res_model">sapiones.recruitment.requisition</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_posted', '=', True)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có tin nào đang đăng công khai</p>
+            <p>Tin đăng là yêu cầu tuyển dụng đã duyệt và đã đăng lên ít nhất một kênh:
+               fanpage, feed việc làm hoặc tuyendung.sapiones.com.</p>
+        </field>
+    </record>
+    <menuitem id="menu_requisition_posted" name="Tin đăng"
+        parent="sapiones_recruitment_vn.menu_recruitment_root" action="action_requisition_posted" sequence="15"/>
+
+    <!-- ===== 3. Ứng viên ===== -->
+    <record id="sapiones_recruitment_vn.menu_candidate" model="ir.ui.menu">
+        <field name="action" eval="False"/>
+        <field name="sequence">20</field>
+    </record>
+    <menuitem id="menu_candidate_list" name="Danh sách ứng viên"
+        parent="sapiones_recruitment_vn.menu_candidate" action="sapiones_recruitment_vn.action_candidate" sequence="1"/>
+
+    <!-- ===== 4. Phỏng vấn ===== -->
+    <menuitem id="menu_interview_root" name="Phỏng vấn"
+        parent="sapiones_recruitment_vn.menu_recruitment_root" sequence="30"/>
+    <menuitem id="menu_interview" name="Lịch phỏng vấn"
+        parent="menu_interview_root" action="action_interview" sequence="10"/>
+    <menuitem id="menu_group_schedule" name="Xếp lịch theo nhóm"
+        parent="menu_interview_root" action="action_group_wizard" sequence="20"/>
+    <menuitem id="menu_ai_prescreen" name="Phỏng vấn sơ bộ AI" parent="menu_interview_root"
+        action="action_ai_prescreen" sequence="25"/>
+    <!-- Lịch rảnh để ở đây (không chuyển sang Cấu hình): người phỏng vấn tự khai, không có quyền quản lý -->
+    <menuitem id="menu_availability" name="Lịch rảnh hằng tuần"
+        parent="menu_interview_root" action="action_availability" sequence="30"/>
+    <menuitem id="menu_availability_exc" name="Ngày nghỉ / rảnh thêm"
+        parent="menu_interview_root" action="action_availability_exc" sequence="40"/>
+
+    <!-- ===== 5. Báo cáo ===== -->
+    <menuitem id="menu_report_root" name="Báo cáo"
+        parent="sapiones_recruitment_vn.menu_recruitment_root" sequence="80"/>
+    <menuitem id="menu_report_candidate" name="Phân tích ứng viên"
+        parent="menu_report_root" action="action_report_candidate" sequence="10"/>
+    <menuitem id="menu_report_step" name="Thời gian xử lý từng bước"
+        parent="menu_report_root" action="action_report_step" sequence="20"/>
+    <menuitem id="menu_report_interview" name="Phân tích phỏng vấn &amp; AI"
+        parent="menu_report_root" action="action_report_interview" sequence="30"/>
+    <menuitem id="menu_report_headcount" name="Chỉ tiêu tháng: đậu &amp; nhận việc"
+        parent="menu_report_root" action="action_report_headcount" sequence="40" groups="group_multi_store"/>
+    <menuitem id="menu_target" name="Chỉ tiêu tuyển theo tháng"
+        parent="menu_report_root" action="action_target" sequence="50" groups="group_multi_store"/>
+
+    <!-- ===== 6. Cấu hình (một menu, chia nhóm) ===== -->
+    <!-- Gốc Cấu hình mở cho HR (nhóm "Dữ liệu & tích hợp" HR dùng hằng ngày); các nhóm khác chỉ quản lý thấy -->
+    <record id="sapiones_recruitment_vn.menu_recruitment_config" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('hr.group_hr_user')])]"/>
+    </record>
+    <menuitem id="menu_ats_config" name="Cài đặt tuyển dụng"
+        parent="sapiones_recruitment_vn.menu_recruitment_config" action="action_ats_config" sequence="1"
+        groups="hr.group_hr_manager"/>
+
+    <menuitem id="menu_cfg_process" name="Quy trình"
+        parent="sapiones_recruitment_vn.menu_recruitment_config" sequence="10" groups="hr.group_hr_manager"/>
+    <menuitem id="sapiones_recruitment_vn.menu_recruitment_stage" name="Giai đoạn"
+        parent="menu_cfg_process" sequence="10"/>
+    <menuitem id="menu_reject_reason" name="Lý do loại"
+        parent="menu_cfg_process" action="action_reject_reason" sequence="20"/>
+    <menuitem id="menu_screening_set" name="Bộ câu hỏi sàng lọc"
+        parent="menu_cfg_process" action="action_screening_set" sequence="30"/>
+    <menuitem id="menu_interview_template" name="Bộ tiêu chí phỏng vấn"
+        parent="menu_cfg_process" action="action_interview_template" sequence="40"/>
+    <menuitem id="menu_onboard_field" name="Trường thông tin nhận việc"
+        parent="menu_cfg_process" action="action_onboard_field" sequence="50"/>
+
+    <menuitem id="menu_cfg_channel" name="Kênh"
+        parent="sapiones_recruitment_vn.menu_recruitment_config" sequence="20" groups="hr.group_hr_manager"/>
+    <menuitem id="menu_apply_channel" name="Kênh ứng tuyển"
+        parent="menu_cfg_channel" action="action_apply_channel" sequence="10"/>
+    <menuitem id="menu_posting_account" name="Fanpage tuyển dụng"
+        parent="menu_cfg_channel" action="action_posting_account" sequence="20"/>
+
+    <menuitem id="menu_cfg_users" name="Người dùng"
+        parent="sapiones_recruitment_vn.menu_recruitment_config" sequence="30" groups="hr.group_hr_manager"/>
+    <menuitem id="menu_ats_users" name="Người dùng tuyển dụng"
+        parent="menu_cfg_users" action="action_ats_users" sequence="10"/>
+    <menuitem id="menu_ats_user_new" name="Tạo tài khoản tuyển dụng"
+        parent="menu_cfg_users" action="action_ats_user_new" sequence="20"/>
+
+    <menuitem id="menu_cfg_data" name="Dữ liệu &amp; tích hợp"
+        parent="sapiones_recruitment_vn.menu_recruitment_config" sequence="40"/>
+    <menuitem id="menu_hris_connector" name="Kết nối hệ thống HR"
+        parent="menu_cfg_data" action="action_hris_connector" sequence="10" groups="hr.group_hr_manager"/>
+    <menuitem id="menu_sync_job" name="Lượt đồng bộ hệ thống HR"
+        parent="menu_cfg_data" action="action_sync_job" sequence="20"/>
+    <menuitem id="menu_import" name="Nhập dữ liệu từ Excel"
+        parent="menu_cfg_data" action="action_import_wizard" sequence="30"/>
+    <menuitem id="menu_audit" name="Nhật ký kiểm tra"
+        parent="menu_cfg_data" action="action_audit" sequence="40"/>
+    <menuitem id="menu_status_log" name="Nhật ký trạng thái"
+        parent="menu_cfg_data" action="action_status_log" sequence="50"/>
+    <menuitem id="menu_consent" name="Văn bản đồng ý dữ liệu"
+        parent="menu_cfg_data" action="action_consent" sequence="60" groups="hr.group_hr_manager"/>
+
+    <menuitem id="menu_cfg_store" name="Vùng &amp; cửa hàng"
+        parent="sapiones_recruitment_vn.menu_recruitment_config" sequence="50" groups="group_multi_store"/>
+    <!-- nhóm trong groups= của menu là HOẶC, nên tách: cha theo công tắc, con theo quyền quản lý -->
+    <menuitem id="menu_region" name="Vùng"
+        parent="menu_cfg_store" action="action_region" sequence="10" groups="hr.group_hr_manager"/>
+    <menuitem id="menu_store" name="Cửa hàng"
+        parent="menu_cfg_store" action="action_store" sequence="20" groups="hr.group_hr_manager"/>
+</odoo>

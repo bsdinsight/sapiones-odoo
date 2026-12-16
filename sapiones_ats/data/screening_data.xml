@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bộ câu hỏi mặc định cho vị trí lao động phổ thông / nhân viên cửa hàng.
+         Doanh nghiệp tạo phiên bản mới để chỉnh theo nhu cầu. -->
+    <data noupdate="1">
+        <record id="screening_default" model="sapiones.screening.set">
+            <field name="name">Nhân viên cửa hàng / lao động phổ thông</field>
+            <field name="version">1</field>
+            <field name="pass_threshold">60</field>
+            <field name="review_band">10</field>
+            <field name="rejection_delay_hours">24</field>
+        </record>
+
+        <record id="sq_age" model="sapiones.screening.question">
+            <field name="set_id" ref="screening_default"/><field name="sequence">10</field>
+            <field name="name">Bạn đã đủ 18 tuổi chưa?</field><field name="qtype">choice</field>
+        </record>
+        <record id="sq_age_yes" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_age"/><field name="sequence">1</field>
+            <field name="name">Đã đủ 18 tuổi</field><field name="score">0</field>
+        </record>
+        <record id="sq_age_no" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_age"/><field name="sequence">2</field>
+            <field name="name">Chưa đủ 18 tuổi</field><field name="knockout" eval="True"/>
+        </record>
+
+        <record id="sq_shift" model="sapiones.screening.question">
+            <field name="set_id" ref="screening_default"/><field name="sequence">20</field>
+            <field name="name">Bạn có thể làm theo ca, kể cả buổi tối và cuối tuần không?</field>
+            <field name="qtype">choice</field>
+        </record>
+        <record id="sq_shift_all" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_shift"/><field name="sequence">1</field>
+            <field name="name">Làm được mọi ca</field><field name="score">3</field>
+        </record>
+        <record id="sq_shift_day" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_shift"/><field name="sequence">2</field>
+            <field name="name">Chỉ làm được ca ngày</field><field name="score">1</field>
+        </record>
+        <record id="sq_shift_none" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_shift"/><field name="sequence">3</field>
+            <field name="name">Không làm theo ca được</field><field name="score">0</field>
+        </record>
+
+        <record id="sq_exp" model="sapiones.screening.question">
+            <field name="set_id" ref="screening_default"/><field name="sequence">30</field>
+            <field name="name">Bạn có kinh nghiệm bán hàng / phục vụ khách hàng không?</field>
+            <field name="qtype">choice</field>
+        </record>
+        <record id="sq_exp_0" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_exp"/><field name="sequence">1</field>
+            <field name="name">Chưa có kinh nghiệm</field><field name="score">0</field>
+        </record>
+        <record id="sq_exp_1" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_exp"/><field name="sequence">2</field>
+            <field name="name">Dưới 1 năm</field><field name="score">1</field>
+        </record>
+        <record id="sq_exp_2" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_exp"/><field name="sequence">3</field>
+            <field name="name">Từ 1 đến 2 năm</field><field name="score">2</field>
+        </record>
+        <record id="sq_exp_3" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_exp"/><field name="sequence">4</field>
+            <field name="name">Trên 2 năm</field><field name="score">3</field>
+        </record>
+
+        <record id="sq_start" model="sapiones.screening.question">
+            <field name="set_id" ref="screening_default"/><field name="sequence">40</field>
+            <field name="name">Khi nào bạn có thể bắt đầu đi làm?</field><field name="qtype">choice</field>
+        </record>
+        <record id="sq_start_now" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_start"/><field name="sequence">1</field>
+            <field name="name">Trong vòng 2 tuần</field><field name="score">2</field>
+        </record>
+        <record id="sq_start_month" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_start"/><field name="sequence">2</field>
+            <field name="name">Trong vòng 1 tháng</field><field name="score">1</field>
+        </record>
+        <record id="sq_start_later" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_start"/><field name="sequence">3</field>
+            <field name="name">Sau 1 tháng</field><field name="score">0</field>
+        </record>
+
+        <record id="sq_distance" model="sapiones.screening.question">
+            <field name="set_id" ref="screening_default"/><field name="sequence">50</field>
+            <field name="name">Nhà bạn cách nơi làm việc khoảng bao xa?</field><field name="qtype">choice</field>
+        </record>
+        <record id="sq_dist_near" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_distance"/><field name="sequence">1</field>
+            <field name="name">Dưới 5 km</field><field name="score">2</field>
+        </record>
+        <record id="sq_dist_mid" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_distance"/><field name="sequence">2</field>
+            <field name="name">Từ 5 đến 10 km</field><field name="score">1</field>
+        </record>
+        <record id="sq_dist_far" model="sapiones.screening.option">
+            <field name="question_id" ref="sq_distance"/><field name="sequence">3</field>
+            <field name="name">Trên 10 km</field><field name="score">0</field>
+        </record>
+
+        <record id="sq_why" model="sapiones.screening.question">
+            <field name="set_id" ref="screening_default"/><field name="sequence">60</field>
+            <field name="name">Vì sao bạn muốn làm việc ở đây?</field>
+            <field name="qtype">text</field><field name="required" eval="False"/>
+        </record>
+
+        <!-- Đưa vào dùng SAU khi đã thêm câu hỏi (bộ đang dùng thì khoá sửa câu hỏi). -->
+        <function model="sapiones.screening.set" name="action_activate">
+            <value eval="[ref('screening_default')]"/>
+        </function>
+    </data>
+</odoo>

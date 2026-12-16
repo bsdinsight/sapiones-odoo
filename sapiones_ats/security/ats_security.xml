@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+    Hai vai trò theo BRD:
+    * HR (Admin)        = nhóm "Nhân sự / Người dùng" sẵn có (hr.group_hr_user). Phạm vi = các VÙNG được giao
+                          (res.users.ats_region_ids); không giao vùng nào = toàn hệ thống.
+                          Quản lý người dùng + cấu hình = "Nhân sự / Quản lý" (hr.group_hr_manager).
+    * Cửa hàng trưởng   = nhóm mới group_ats_sm. Chỉ thấy ứng viên / buổi phỏng vấn của CỬA HÀNG mình quản lý.
+                          KHÔNG cấp hr.group_hr_user cho cửa hàng trưởng (nhóm đó thấy theo vùng).
+    Quy tắc của các nhóm khác nhau được cộng (OR) — người vừa là HR vừa là cửa hàng trưởng thấy hợp của hai phạm vi.
+    -->
+    <record id="group_ats_sm" model="res.groups">
+        <field name="name">Tuyển dụng: Cửa hàng trưởng</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_allow_export'))]"/>
+        <field name="comment">Khai lịch rảnh, xếp lịch, phỏng vấn, kết luận, đặt ngày nhận việc, xuất dữ liệu — chỉ trong cửa hàng mình quản lý.</field>
+    </record>
+
+    <!-- ===== Cửa hàng trưởng: chỉ cửa hàng mình ===== -->
+    <record id="rule_candidate_sm" model="ir.rule">
+        <field name="name">Ứng viên: cửa hàng trưởng chỉ thấy cửa hàng mình</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="domain_force">[('store_id.manager_ids', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_interview_sm" model="ir.rule">
+        <field name="name">Phỏng vấn: cửa hàng trưởng chỉ thấy cửa hàng mình</field>
+        <field name="model_id" ref="model_sapiones_interview"/>
+        <field name="domain_force">[('candidate_id.store_id.manager_ids', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_question_sm" model="ir.rule">
+        <field name="name">Câu hỏi PV: cửa hàng trưởng chỉ thấy cửa hàng mình</field>
+        <field name="model_id" ref="model_sapiones_interview_question"/>
+        <field name="domain_force">[('candidate_id.store_id.manager_ids', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_requisition_sm" model="ir.rule">
+        <field name="name">Yêu cầu tuyển dụng: cửa hàng trưởng thấy tin có cửa hàng mình</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_recruitment_requisition"/>
+        <field name="domain_force">['|', ('store_ids', '=', False), ('store_ids.manager_ids', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_availability_sm" model="ir.rule">
+        <field name="name">Lịch rảnh: cửa hàng trưởng chỉ sửa lịch của mình</field>
+        <field name="model_id" ref="model_sapiones_interviewer_availability"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_availability_exc_sm" model="ir.rule">
+        <field name="name">Ngày nghỉ: cửa hàng trưởng chỉ sửa của mình</field>
+        <field name="model_id" ref="model_sapiones_interviewer_availability_exception"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+
+    <!-- ===== HR: theo vùng được giao (không giao vùng = toàn hệ thống) ===== -->
+    <record id="rule_candidate_hr_region" model="ir.rule">
+        <field name="name">Ứng viên: HR theo vùng được giao</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="domain_force">['|', ('store_id', '=', False), ('store_id.region_id', 'in', user.ats_region_ids.ids)] if user.ats_region_ids else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+    </record>
+    <record id="rule_interview_hr_region" model="ir.rule">
+        <field name="name">Phỏng vấn: HR theo vùng được giao</field>
+        <field name="model_id" ref="model_sapiones_interview"/>
+        <field name="domain_force">['|', ('candidate_id.store_id', '=', False), ('candidate_id.store_id.region_id', 'in', user.ats_region_ids.ids)] if user.ats_region_ids else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+    </record>
+
+    <!-- Menu Tuyển dụng mở cho cửa hàng trưởng (menu gốc đang chỉ cho nhóm Nhân sự). -->
+    <record id="sapiones_recruitment_vn.menu_recruitment_root" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="sapiones_recruitment_vn.menu_requisition" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('hr.group_hr_user'))]"/>
+    </record>
+
+    <!-- ===== Báo cáo: cùng phạm vi ===== -->
+    <record id="rule_report_step_sm" model="ir.rule">
+        <field name="name">Báo cáo bước: cửa hàng trưởng theo cửa hàng</field>
+        <field name="model_id" ref="model_sapiones_ats_report_step"/>
+        <field name="domain_force">[('store_id.manager_ids', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_report_step_hr" model="ir.rule">
+        <field name="name">Báo cáo bước: HR theo vùng</field>
+        <field name="model_id" ref="model_sapiones_ats_report_step"/>
+        <field name="domain_force">['|', ('store_id', '=', False), ('region_id', 'in', user.ats_region_ids.ids)] if user.ats_region_ids else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+    </record>
+    <record id="rule_report_hc_sm" model="ir.rule">
+        <field name="name">Báo cáo chỉ tiêu: cửa hàng trưởng theo cửa hàng</field>
+        <field name="model_id" ref="model_sapiones_ats_report_headcount"/>
+        <field name="domain_force">[('store_id.manager_ids', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_report_hc_hr" model="ir.rule">
+        <field name="name">Báo cáo chỉ tiêu: HR theo vùng</field>
+        <field name="model_id" ref="model_sapiones_ats_report_headcount"/>
+        <field name="domain_force">[('region_id', 'in', user.ats_region_ids.ids)] if user.ats_region_ids else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+    </record>
+    <record id="rule_target_sm" model="ir.rule">
+        <field name="name">Chỉ tiêu: cửa hàng trưởng theo cửa hàng</field>
+        <field name="model_id" ref="model_sapiones_headcount_target"/>
+        <field name="domain_force">[('store_id.manager_ids', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_target_hr" model="ir.rule">
+        <field name="name">Chỉ tiêu: HR theo vùng</field>
+        <field name="model_id" ref="model_sapiones_headcount_target"/>
+        <field name="domain_force">[('region_id', 'in', user.ats_region_ids.ids)] if user.ats_region_ids else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+    </record>
+    <!-- ===== Phỏng vấn sơ bộ AI: cùng phạm vi với ứng viên ===== -->
+    <record id="rule_prescreen_sm" model="ir.rule">
+        <field name="name">Phỏng vấn AI: cửa hàng trưởng chỉ thấy cửa hàng mình</field>
+        <field name="model_id" ref="model_sapiones_ai_prescreen"/>
+        <field name="domain_force">[('candidate_id.store_id.manager_ids', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_ats_sm'))]"/>
+    </record>
+    <record id="rule_prescreen_hr_region" model="ir.rule">
+        <field name="name">Phỏng vấn AI: HR theo vùng được giao</field>
+        <field name="model_id" ref="model_sapiones_ai_prescreen"/>
+        <field name="domain_force">['|', ('candidate_id.store_id', '=', False), ('candidate_id.store_id.region_id', 'in', user.ats_region_ids.ids)] if user.ats_region_ids else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+    </record>
+    <!-- ===== Fanpage tuyển dụng: HR thấy trang chung + trang của mình, chỉ sửa trang của mình; quản lý thấy hết ===== -->
+    <record id="rule_posting_account_user_read" model="ir.rule">
+        <field name="name">Fanpage: HR đọc trang chung + trang của mình</field>
+        <field name="model_id" ref="model_sapiones_posting_account"/>
+        <field name="domain_force">['&amp;', ('company_id', 'in', company_ids), '|', ('owner_id', '=', False), ('owner_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+        <field name="perm_read" eval="True"/><field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/><field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_posting_account_user_write" model="ir.rule">
+        <field name="name">Fanpage: HR chỉ sửa trang của mình</field>
+        <field name="model_id" ref="model_sapiones_posting_account"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_user'))]"/>
+        <field name="perm_read" eval="False"/><field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/><field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_posting_account_manager" model="ir.rule">
+        <field name="name">Fanpage: quản lý HR thấy và sửa mọi trang trong công ty</field>
+        <field name="model_id" ref="model_sapiones_posting_account"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+    </record>
+
+    <!-- Công tắc "Tuyển theo nhiều cửa hàng/chi nhánh": nhóm ẩn, bật/tắt bằng Cài đặt tuyển dụng
+         (gắn vào base.group_user khi bật). Tắt thì Vùng/Cửa hàng ẩn khỏi menu, màn hình, báo cáo, form ứng tuyển. -->
+    <record id="group_multi_store" model="res.groups">
+        <field name="name">Tuyển theo nhiều cửa hàng/chi nhánh</field>
+    </record>
+</odoo>

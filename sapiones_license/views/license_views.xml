@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_license_form" model="ir.ui.view">
+        <field name="name">sapiones.license.form</field>
+        <field name="model">sapiones.license</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="is_saas" invisible="1"/>
+                <field name="over_cap" invisible="1"/>
+                <header>
+                    <button name="action_sync_now" type="object" string="Đồng bộ ngay"
+                            class="btn-primary" invisible="not is_saas"/>
+                    <button name="action_activate" type="object" string="Kích hoạt / Cập nhật"
+                            class="btn-primary" invisible="is_saas"/>
+                    <field name="connect_state" invisible="1"/>
+                    <button name="action_open_connect" type="object" string="Kết nối Sapiones (miễn phí)"
+                            class="btn-primary" invisible="is_saas or connect_state == 'connected'"/>
+                    <button name="action_disconnect" type="object" string="Ngắt kết nối Sapiones"
+                            invisible="is_saas or connect_state != 'connected'"
+                            confirm="Ngắt kết nối thì AI tuyển dụng và đăng tin lên sàn sẽ dừng. Tiếp tục?"/>
+                    <field name="saas_state" widget="statusbar" invisible="not is_saas"
+                           statusbar_visible="free,paid,over"/>
+                    <field name="state" widget="statusbar" invisible="is_saas"
+                           statusbar_visible="free,eval,licensed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1 invisible="not is_saas">Gói dịch vụ Sapiones</h1>
+                        <h1 invisible="is_saas"><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <!-- ── SaaS ── -->
+                    <div class="alert alert-danger" role="alert" invisible="saas_state != 'locked'">
+                        <field name="saas_notice" readonly="1"/>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="saas_state != 'unpaid'">
+                        <field name="saas_notice" readonly="1"/>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="saas_state != 'over'">
+                        <field name="saas_notice" readonly="1"/>
+                    </div>
+                    <group invisible="not is_saas">
+                        <group string="Đang dùng">
+                            <field name="admin_count"/>
+                            <field name="allowed_admin"/>
+                            <field name="over_admin" invisible="not over_admin"/>
+                            <field name="mobile_count" string="Nhân viên tính phí tháng này"/>
+                            <field name="payslip_count" string="— có phiếu lương"/>
+                            <field name="use_only_count" string="— chỉ dùng app/web"/>
+                            <field name="allowed_mobile" string="Nhân viên trong gói"/>
+                            <field name="over_mobile" string="Nhân viên vượt gói" invisible="not over_mobile"/>
+                            <field name="project_enabled"/>
+                            <field name="project_user_count" invisible="not project_enabled"/>
+                        </group>
+                        <group string="Gói đã mua">
+                            <field name="paid_admin"/>
+                            <field name="paid_mobile"/>
+                            <field name="period_start"/>
+                            <field name="period_end"/>
+                            <field name="due_url" widget="url" invisible="not due_url"/>
+                            <field name="billing_synced_at"/>
+                        </group>
+                    </group>
+                    <div class="text-muted small mb-3" invisible="not is_saas">
+                        Miễn phí <field name="free_admin" class="d-inline"/> người quản trị và
+                        <field name="free_mobile" class="d-inline"/> nhân viên, đủ tính năng trừ Dự án (gói mua thêm).
+                        Người quản trị: người có quyền Cài đặt, Phân quyền, Nhân sự (xem hồ sơ, lương toàn công ty),
+                        quản lý phúc lợi, đào tạo hoặc ma trận duyệt toàn công ty. Nhân viên tính phí: người trong tháng
+                        có phiếu lương HOẶC mở Sapiones trên app, web hoặc cổng nhân viên; mỗi người tính một lần,
+                        trưởng bộ phận tính như nhân viên. Dự án: tính thêm theo người có tạo hoặc cập nhật dự án, việc,
+                        cuộc họp trong tháng. AI: 10 ứng viên miễn phí cho mỗi công ty (một lần), sau đó tính theo ứng viên.
+                        Đơn giá theo bản kê.
+                        Thu theo kỳ trả trước: kỳ đầu 6 tháng, sau đó 12 tháng (trả 10 tháng). Không chịu thuế GTGT.
+                    </div>
+                    <field name="ai_connected" invisible="1"/>
+                    <group string="AI phỏng vấn (qua máy chủ Sapiones)">
+                        <group>
+                            <field name="ai_status"/>
+                            <field name="ai_price" invisible="not ai_price"/>
+                            <field name="ai_quota_at" invisible="not ai_quota_at"/>
+                        </group>
+                        <group>
+                            <field name="ai_buy_url" widget="url" string="Mua credit AI" invisible="not ai_buy_url"
+                                   options="{'website_path': false}"/>
+                            <button name="action_ai_refresh" type="object" string="Cập nhật credit"
+                                    class="btn-link" invisible="not ai_connected"/>
+                        </group>
+                    </group>
+                    <div class="text-muted small mb-3">
+                        Mỗi công ty được 10 ứng viên phỏng vấn AI miễn phí (một lần). Sau đó mỗi ứng viên trừ credit
+                        mua trước, tính một lần khi ứng viên trả lời câu hỏi đầu tiên của buổi phỏng vấn AI.
+                        Sàng lọc CV, soạn câu hỏi và tóm tắt không tính tiền. Credit không hết hạn.
+                    </div>
+                    <separator string="Số dùng cao nhất theo tháng" invisible="not is_saas"/>
+                    <field name="usage_ids" invisible="not is_saas" readonly="1">
+                        <list>
+                            <field name="month" widget="date" options="{'format': 'MM/yyyy'}"/>
+                            <field name="admin_peak"/>
+                            <field name="mobile_peak"/>
+                            <field name="payslip_peak"/>
+                            <field name="use_only_peak"/>
+                            <field name="project_peak"/>
+                        </list>
+                    </field>
+
+                    <!-- ── Bản cài riêng ── -->
+                    <div class="alert alert-warning" role="alert"
+                         invisible="is_saas or not grace_until or state in ('licensed','eval')">
+                        Bản miễn phí nay dùng cho 1 người quản trị và 10 nhân viên (có phiếu lương hoặc dùng app/web
+                        trong tháng). Doanh nghiệp được dùng như cũ tới hết ngày
+                        <field name="grace_until" readonly="1" class="d-inline"/>; sau đó cần kích hoạt bản quyền.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="is_saas or not over_cap">
+                        <b>Đang vượt giới hạn</b>: các chức năng tính lương / kết xuất / kê khai
+                        sẽ bị <b>tạm khóa</b>. Dữ liệu vẫn được giữ nguyên. Liên hệ BSD để kích hoạt bản quyền.
+                    </div>
+                    <div class="alert alert-success" role="alert"
+                         invisible="is_saas or state not in ('licensed','eval')">
+                        Bản quyền hợp lệ<span invisible="not is_eval"> (bản đánh giá)</span>.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="is_saas or state != 'invalid'">
+                        Mã bản quyền không hợp lệ — vui lòng kiểm tra lại.
+                    </div>
+                    <group invisible="is_saas">
+                        <group string="Hiện trạng">
+                            <field name="edition"/>
+                            <field name="customer_name"/>
+                            <field name="valid_until"/>
+                            <field name="is_eval"/>
+                        </group>
+                        <group string="Sử dụng">
+                            <field name="employee_count" string="Nhân viên tính (tháng này / đang làm nếu có mã)"/>
+                            <field name="free_seats" string="Nhân viên miễn phí"/>
+                            <field name="max_employees"/>
+                            <field name="seats_left"/>
+                            <field name="apps"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-success" role="status" invisible="is_saas or connect_state != 'connected'">
+                        Đã kết nối Sapiones: AI tuyển dụng và đăng tin lên tuyendung.sapiones.com đang dùng được.
+                    </div>
+                    <separator string="Mã bản quyền" invisible="is_saas"/>
+                    <field name="license_key" invisible="is_saas"
+                           placeholder="Dán mã bản quyền do BSD cấp (bắt đầu bằng SAP1...)"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_license" model="ir.actions.act_window">
+        <field name="name">Gói dịch vụ Sapiones</field>
+        <field name="res_model">sapiones.license</field>
+        <field name="view_mode">form</field>
+        <field name="res_id" ref="license_default"/>
+        <field name="target">current</field>
+    </record>
+
+    <menuitem id="menu_license"
+        name="Gói dịch vụ Sapiones"
+        parent="base.menu_administration"
+        action="action_license"
+        sequence="50"
+        groups="base.group_system"/>
+</odoo>

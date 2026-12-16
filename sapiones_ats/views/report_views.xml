@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- FR9.2 / FR9.3 — số lượng theo trạng thái, tỷ lệ đậu/trượt & lý do (ứng viên) -->
+    <record id="view_candidate_pivot" model="ir.ui.view">
+        <field name="name">sapiones.candidate.pivot</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="arch" type="xml">
+            <pivot string="Phân tích ứng viên" sample="1">
+                <field groups="sapiones_ats.group_multi_store" name="store_id" type="row"/>
+                <field name="ats_status" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_candidate_graph" model="ir.ui.view">
+        <field name="name">sapiones.candidate.graph</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="arch" type="xml">
+            <graph string="Phân tích ứng viên" type="bar" stacked="1" sample="1">
+                <field name="create_date" interval="month"/>
+                <field name="ats_status"/>
+            </graph>
+        </field>
+    </record>
+    <record id="action_report_candidate" model="ir.actions.act_window">
+        <field name="name">Phân tích ứng viên</field>
+        <field name="res_model">sapiones.candidate</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_candidate_pivot')}),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('view_candidate_graph')})]"/>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p>Đổi chiều phân tích bằng nút "Nhóm theo": vùng, cửa hàng, vị trí, loại hình, kênh, tháng nộp,
+               kết quả sàng lọc, kết quả phỏng vấn, lý do loại. Lọc theo ngày / tháng / năm ở "Ngày nộp". Tải Excel bằng nút tải về.</p>
+        </field>
+    </record>
+
+    <!-- FR9.3 / FR9.6 — kết quả phỏng vấn, tỷ lệ khớp AI vs quyết định -->
+    <record id="view_interview_pivot" model="ir.ui.view">
+        <field name="name">sapiones.interview.pivot</field>
+        <field name="model">sapiones.interview</field>
+        <field name="arch" type="xml">
+            <pivot string="Phân tích phỏng vấn" sample="1">
+                <field groups="sapiones_ats.group_multi_store" name="store_id" type="row"/>
+                <field name="decision" type="col"/>
+                <field name="overall_rating" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_interview_search_c" model="ir.ui.view">
+        <field name="name">sapiones.interview.search.c</field>
+        <field name="model">sapiones.interview</field>
+        <field name="inherit_id" ref="sapiones_ats.view_interview_search"/>
+        <field name="arch" type="xml">
+            <filter name="g_decision" position="after">
+                <filter name="g_ai_match" string="AI khớp quyết định" context="{'group_by': 'ai_matches_decision'}"/>
+                <filter groups="sapiones_ats.group_multi_store" name="g_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                <filter groups="sapiones_ats.group_multi_store" name="g_region" string="Vùng" context="{'group_by': 'region_id'}"/>
+                <filter name="g_reason" string="Lý do trượt" context="{'group_by': 'fail_reason_id'}"/>
+                <filter name="g_month" string="Tháng" context="{'group_by': 'start:month'}"/>
+                <filter name="f_decided" string="Đã kết luận" domain="[('decision', '!=', False)]"/>
+                <filter name="f_start" string="Ngày phỏng vấn" date="start"/>
+            </filter>
+        </field>
+    </record>
+    <record id="action_report_interview" model="ir.actions.act_window">
+        <field name="name">Phân tích phỏng vấn &amp; AI</field>
+        <field name="res_model">sapiones.interview</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_interview_pivot')})]"/>
+        <field name="context">{'search_default_f_decided': 1}</field>
+        <field name="help" type="html">
+            <p>Nhóm theo "AI khớp quyết định" để xem tỷ lệ đề xuất của AI trùng với kết luận cuối (Khớp / Không khớp / Không so được).</p>
+        </field>
+    </record>
+
+    <!-- FR9.4 — thời gian xử lý từng bước -->
+    <record id="view_report_step_pivot" model="ir.ui.view">
+        <field name="name">sapiones.ats.report.step.pivot</field>
+        <field name="model">sapiones.ats.report.step</field>
+        <field name="arch" type="xml">
+            <pivot string="Thời gian xử lý" sample="1">
+                <field name="step" type="row"/>
+                <field name="duration_days" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_report_step_graph" model="ir.ui.view">
+        <field name="name">sapiones.ats.report.step.graph</field>
+        <field name="model">sapiones.ats.report.step</field>
+        <field name="arch" type="xml">
+            <graph string="Thời gian trung bình mỗi bước (ngày)" type="bar">
+                <field name="step"/>
+                <field name="duration_days" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_report_step_list" model="ir.ui.view">
+        <field name="name">sapiones.ats.report.step.list</field>
+        <field name="model">sapiones.ats.report.step</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="candidate_id"/>
+                <field groups="sapiones_ats.group_multi_store" name="store_id"/>
+                <field name="step"/>
+                <field name="entered_at"/>
+                <field name="left_at"/>
+                <field name="duration_days" digits="[16,1]"/>
+                <field name="is_open" widget="boolean"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_report_step_search" model="ir.ui.view">
+        <field name="name">sapiones.ats.report.step.search</field>
+        <field name="model">sapiones.ats.report.step</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="candidate_id"/>
+                <field groups="sapiones_ats.group_multi_store" name="store_id"/>
+                <field name="job_title"/>
+                <filter name="f_open" string="Đang chờ ở bước" domain="[('is_open', '=', True)]"/>
+                <filter name="f_overdue" string="Quá hạn (≥ 3 ngày, đang chờ)" domain="[('is_open', '=', True), ('duration_days', '>=', 3),
+                        ('step', 'in', ('submitted', 'hr_review', 'wait_schedule', 'interview_passed'))]"/>
+                <filter name="f_entered" string="Ngày vào bước" date="entered_at"/>
+                <separator/>
+                <filter name="g_step" string="Bước" context="{'group_by': 'step'}"/>
+                <filter groups="sapiones_ats.group_multi_store" name="g_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                <filter groups="sapiones_ats.group_multi_store" name="g_region" string="Vùng" context="{'group_by': 'region_id'}"/>
+                <filter name="g_job" string="Vị trí" context="{'group_by': 'job_title'}"/>
+                <filter name="g_type" string="Loại hình" context="{'group_by': 'employment_type'}"/>
+                <filter name="g_channel" string="Kênh" context="{'group_by': 'source_channel_id'}"/>
+                <filter name="g_month" string="Tháng" context="{'group_by': 'entered_at:month'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_report_step" model="ir.actions.act_window">
+        <field name="name">Thời gian xử lý từng bước</field>
+        <field name="res_model">sapiones.ats.report.step</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="help" type="html">
+            <p>Trung bình số ngày ứng viên nằm ở mỗi bước. "Quá hạn" = đang chờ ≥ 3 ngày ở các bước HR / cửa hàng cần xử lý.
+               Tổng thời gian từ nộp hồ sơ đến chờ nhận việc: xem cột "Số ngày từ nộp hồ sơ đến chờ nhận việc" ở Phân tích ứng viên.</p>
+        </field>
+    </record>
+
+    <!-- FR9.5 — chỉ tiêu tháng -->
+    <record id="view_report_hc_list" model="ir.ui.view">
+        <field name="name">sapiones.ats.report.headcount.list</field>
+        <field name="model">sapiones.ats.report.headcount</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="month" widget="date" options="{'format': 'MM/yyyy'}"/>
+                <field groups="sapiones_ats.group_multi_store" name="region_id"/>
+                <field groups="sapiones_ats.group_multi_store" name="store_id"/>
+                <field name="job_title"/>
+                <field name="employment_type"/>
+                <field name="target" sum="Tổng"/>
+                <field name="passed" sum="Tổng"/>
+                <field name="onboarded" sum="Tổng"/>
+                <field name="rate_passed" digits="[16,0]" decoration-success="rate_passed &gt;= 100" decoration-danger="rate_passed &lt; 50"/>
+                <field name="rate_onboarded" digits="[16,0]" decoration-success="rate_onboarded &gt;= 100" decoration-danger="rate_onboarded &lt; 50"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_report_hc_pivot" model="ir.ui.view">
+        <field name="name">sapiones.ats.report.headcount.pivot</field>
+        <field name="model">sapiones.ats.report.headcount</field>
+        <field name="arch" type="xml">
+            <pivot string="Chỉ tiêu tuyển dụng">
+                <field groups="sapiones_ats.group_multi_store" name="store_id" type="row"/>
+                <field name="month" interval="month" type="col"/>
+                <field name="target" type="measure"/>
+                <field name="passed" type="measure"/>
+                <field name="onboarded" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_report_hc_search" model="ir.ui.view">
+        <field name="name">sapiones.ats.report.headcount.search</field>
+        <field name="model">sapiones.ats.report.headcount</field>
+        <field name="arch" type="xml">
+            <search>
+                <field groups="sapiones_ats.group_multi_store" name="store_id"/>
+                <field name="job_title"/>
+                <filter name="f_month" string="Tháng" date="month"/>
+                <filter groups="sapiones_ats.group_multi_store" name="g_region" string="Vùng" context="{'group_by': 'region_id'}"/>
+                <filter groups="sapiones_ats.group_multi_store" name="g_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                <filter name="g_job" string="Vị trí" context="{'group_by': 'job_title'}"/>
+                <filter name="g_type" string="Loại hình" context="{'group_by': 'employment_type'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_report_headcount" model="ir.actions.act_window">
+        <field name="name">Chỉ tiêu tháng: đậu &amp; nhận việc</field>
+        <field name="res_model">sapiones.ats.report.headcount</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="help" type="html">
+            <p>Đậu = số ứng viên đậu phỏng vấn trong tháng (trừ người từ chối / không đến nhận việc).
+               Đã nhận việc = ứng viên đã xác nhận, có ngày nhận việc trong tháng và đã tới ngày.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================= Buổi phỏng vấn ================= -->
+    <record id="view_interview_list" model="ir.ui.view">
+        <field name="name">sapiones.interview.list</field>
+        <field name="model">sapiones.interview</field>
+        <field name="arch" type="xml">
+            <list default_order="start desc">
+                <field name="start"/>
+                <field name="candidate_id"/>
+                <field name="job_title"/>
+                <field name="interviewer_id"/>
+                <field name="overall_rating" string="Điểm /5"/>
+                <field name="ai_recommendation" optional="show"/>
+                <field name="decision" widget="badge" decoration-success="decision == 'pass'" decoration-danger="decision == 'fail'"/>
+                <field name="ai_matches_decision" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'scheduled'" decoration-success="state == 'done'"
+                       decoration-warning="state == 'no_show'" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_interview_calendar" model="ir.ui.view">
+        <field name="name">sapiones.interview.calendar</field>
+        <field name="model">sapiones.interview</field>
+        <field name="arch" type="xml">
+            <calendar string="Lịch phỏng vấn" date_start="start" date_stop="stop" color="interviewer_id"
+                      mode="week" event_open_popup="0" quick_create="0" create="0">
+                <field name="candidate_id"/>
+                <field name="job_title"/>
+                <field name="interviewer_id" filters="1"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_interview_form" model="ir.ui.view">
+        <field name="name">sapiones.interview.form</field>
+        <field name="model">sapiones.interview</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_open_page" type="object" string="Mở màn phỏng vấn" class="btn-primary"
+                            invisible="state not in ('scheduled', 'no_show') or decision"/>
+                    <button name="action_open_decide" type="object" string="Kết luận"
+                            invisible="decision or state not in ('scheduled', 'no_show')"/>
+                    <button name="action_reschedule" type="object" string="Đổi lịch" invisible="state not in ('scheduled', 'no_show') or decision"/>
+                    <button name="action_mark_no_show" type="object" string="Vắng mặt" invisible="state != 'scheduled'"
+                            confirm="Đánh dấu ứng viên vắng buổi phỏng vấn?"/>
+                    <button name="action_cancel" type="object" string="Huỷ lịch" invisible="state != 'scheduled'"
+                            confirm="Huỷ buổi phỏng vấn và gửi email báo ứng viên?"/>
+                    <button name="action_ai_review" type="object" string="AI nhận xét" invisible="decision"/>
+                    <field name="state" widget="statusbar" statusbar_visible="scheduled,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="candidate_id" readonly="1"/></h1>
+                        <field name="job_title"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="interviewer_id" readonly="1"/>
+                            <field name="start" readonly="1"/>
+                            <field name="stop" readonly="1"/>
+                            <field name="location"/>
+                        </group>
+                        <group>
+                            <field name="overall_rating"/>
+                            <field name="overall_pct"/>
+                            <field name="decision"/>
+                            <field name="fail_reason_id" invisible="decision != 'fail'"/>
+                            <field name="decided_by" invisible="not decision"/>
+                            <field name="decided_at" invisible="not decision"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Chấm điểm" name="scores">
+                            <field name="score_ids" readonly="decision">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="criterion_id" readonly="1"/>
+                                    <field name="weight"/>
+                                    <field name="rating" widget="selection_badge"/>
+                                    <field name="rating_desc"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                            <field name="notes" placeholder="Ghi chú chung..." readonly="decision"/>
+                        </page>
+                        <page string="Câu hỏi" name="questions">
+                            <field name="question_ids" readonly="decision">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="criterion_id"/>
+                                    <field name="name"/>
+                                    <field name="source" readonly="1"/>
+                                    <field name="skipped"/>
+                                    <field name="answer_note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="AI nhận xét" name="ai">
+                            <div class="alert alert-info" role="alert">
+                                AI chỉ <b>tham khảo</b>. Điểm tổng tính theo trọng số do người phỏng vấn chấm; kết luận do người phỏng vấn đưa ra.
+                            </div>
+                            <group>
+                                <field name="ai_state"/>
+                                <field name="ai_recommendation"/>
+                                <field name="ai_matches_decision" invisible="not decision"/>
+                                <field name="ai_error" invisible="ai_state != 'error'"/>
+                            </group>
+                            <group string="Tóm tắt"><field name="ai_summary" nolabel="1" colspan="2"/></group>
+                            <group>
+                                <group string="Điểm mạnh"><field name="ai_strengths" nolabel="1" colspan="2"/></group>
+                                <group string="Điểm cần lưu ý"><field name="ai_weaknesses" nolabel="1" colspan="2"/></group>
+                            </group>
+                            <group string="Điểm thiếu nhất quán"><field name="ai_flags" nolabel="1" colspan="2"/></group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_interview_search" model="ir.ui.view">
+        <field name="name">sapiones.interview.search</field>
+        <field name="model">sapiones.interview</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="candidate_id"/>
+                <field name="interviewer_id"/>
+                <field name="requisition_id"/>
+                <filter name="f_mine" string="Của tôi" domain="[('interviewer_id', '=', uid)]"/>
+                <filter name="f_scheduled" string="Đang hẹn" domain="[('state', '=', 'scheduled')]"/>
+                <filter name="f_undecided" string="Chưa kết luận" domain="[('decision', '=', False), ('state', 'in', ('scheduled', 'no_show'))]"/>
+                <separator/>
+                <filter name="g_interviewer" string="Người phỏng vấn" context="{'group_by': 'interviewer_id'}"/>
+                <filter name="g_decision" string="Kết luận" context="{'group_by': 'decision'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_interview" model="ir.actions.act_window">
+        <field name="name">Lịch phỏng vấn</field>
+        <field name="res_model">sapiones.interview</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="search_view_id" ref="view_interview_search"/>
+        <field name="context">{'search_default_f_scheduled': 0}</field>
+    </record>
+
+    <!-- ================= Lịch rảnh ================= -->
+    <record id="view_availability_list" model="ir.ui.view">
+        <field name="name">sapiones.interviewer.availability.list</field>
+        <field name="model">sapiones.interviewer.availability</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="user_id"/>
+                <field name="weekday"/>
+                <field name="hour_from" widget="float_time"/>
+                <field name="hour_to" widget="float_time"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_availability_search" model="ir.ui.view">
+        <field name="name">sapiones.interviewer.availability.search</field>
+        <field name="model">sapiones.interviewer.availability</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <filter name="f_mine" string="Của tôi" domain="[('user_id', '=', uid)]"/>
+                <filter name="g_user" string="Người phỏng vấn" context="{'group_by': 'user_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_availability" model="ir.actions.act_window">
+        <field name="name">Lịch rảnh hằng tuần</field>
+        <field name="res_model">sapiones.interviewer.availability</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_f_mine': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Khai báo khung giờ bạn có thể phỏng vấn mỗi tuần</p>
+            <p>Ví dụ: Thứ Hai 09:00–11:00, Thứ Tư 14:00–16:00. Hệ thống cắt thành từng khung để xếp lịch ứng viên.</p>
+        </field>
+    </record>
+
+    <record id="view_availability_exc_list" model="ir.ui.view">
+        <field name="name">sapiones.interviewer.availability.exception.list</field>
+        <field name="model">sapiones.interviewer.availability.exception</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="user_id"/>
+                <field name="date"/>
+                <field name="kind"/>
+                <field name="all_day" invisible="kind == 'extra'"/>
+                <field name="hour_from" widget="float_time" invisible="kind == 'off' and all_day"/>
+                <field name="hour_to" widget="float_time" invisible="kind == 'off' and all_day"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_availability_exc" model="ir.actions.act_window">
+        <field name="name">Ngày nghỉ / rảnh thêm</field>
+        <field name="res_model">sapiones.interviewer.availability.exception</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('user_id', '=', uid)]</field>
+    </record>
+
+    <!-- ================= Bộ tiêu chí ================= -->
+    <record id="view_interview_template_list" model="ir.ui.view">
+        <field name="name">sapiones.interview.template.list</field>
+        <field name="model">sapiones.interview.template</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="total_weight"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_interview_template_form" model="ir.ui.view">
+        <field name="name">sapiones.interview.template.form</field>
+        <field name="model">sapiones.interview.template</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Vị trí, vd. Nhân viên bán hàng"/></h1></div>
+                    <group><field name="total_weight"/></group>
+                    <field name="criterion_ids">
+                        <list>
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="weight"/>
+                        </list>
+                        <form>
+                            <group>
+                                <field name="name"/>
+                                <field name="weight"/>
+                                <field name="description"/>
+                            </group>
+                            <group string="Diễn giải thang điểm 1–5">
+                                <field name="desc_1"/>
+                                <field name="desc_2"/>
+                                <field name="desc_3"/>
+                                <field name="desc_4"/>
+                                <field name="desc_5"/>
+                            </group>
+                            <group string="Câu hỏi mặc định (mỗi dòng một câu)">
+                                <field name="default_questions" nolabel="1" colspan="2"/>
+                            </group>
+                        </form>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_interview_template" model="ir.actions.act_window">
+        <field name="name">Bộ tiêu chí phỏng vấn</field>
+        <field name="res_model">sapiones.interview.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ================= Cấu hình ================= -->
+    <record id="view_ats_config_form" model="ir.ui.view">
+        <field name="name">sapiones.ats.config.form</field>
+        <field name="model">sapiones.ats.config</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <sheet>
+                    <div class="oe_title"><h1>Cài đặt tuyển dụng</h1></div>
+                    <group string="Cửa hàng / chi nhánh" name="multi_store">
+                        <field name="multi_store"/>
+                        <div class="text-muted" colspan="2">
+                            Bật khi công ty tuyển cho nhiều cửa hàng hoặc chi nhánh: hiện Vùng, Cửa hàng, chỉ tiêu theo cửa hàng
+                            và cho ứng viên chọn cửa hàng khi ứng tuyển. Tắt chỉ ẩn đi, dữ liệu vẫn giữ nguyên.
+                        </div>
+                    </group>
+                    <group>
+                        <group string="Lịch phỏng vấn">
+                            <field name="slot_minutes"/>
+                            <field name="horizon_days"/>
+                            <field name="min_notice_hours"/>
+                            <field name="reminder_hours"/>
+                        </group>
+                        <group string="Cảnh báo cho HR">
+                            <field name="wait_alert_days"/>
+                            <field name="availability_alert_days"/>
+                        </group>
+                    </group>
+                    <group string="AI hỗ trợ phỏng vấn">
+                        <group>
+                            <field name="ai_enabled"/>
+                            <field name="ai_connected"/>
+                            <button name="action_ai_quota" type="object" string="Xem lượt AI còn lại" icon="fa-tachometer"
+                                    class="btn-link ps-0" colspan="2" invisible="not ai_connected"/>
+                        </group>
+                        <group>
+                            <field name="ai_question_count"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert">
+                        AI chỉ đọc CV của ứng viên <b>đã đồng ý cho AI đọc CV</b> trên form ứng tuyển. Khi bật, app gửi tới máy chủ Sapiones:
+                        <b>chữ trích từ CV</b> (không gửi tệp; ảnh CV JPG/PNG gửi nguyên ảnh), câu hỏi và câu trả lời phỏng vấn.
+                        Ứng viên được định danh bằng mã băm, không gửi tên hay liên hệ. Máy chủ Sapiones chuyển nội dung tới nhà
+                        cung cấp AI và không lưu nội dung. 10 ứng viên đầu miễn phí cho mỗi công ty, sau đó dùng credit.
+                    </div>
+                    <group string="Chủ đề nhạy cảm — AI không hỏi (phân cách bằng dấu phẩy)">
+                        <field name="prohibited_topics" nolabel="1" colspan="2"
+                               placeholder="tôn giáo, dân tộc, tình trạng hôn nhân, mang thai…"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_ats_config" model="ir.actions.server">
+        <field name="name">Cài đặt tuyển dụng</field>
+        <field name="model_id" ref="sapiones_ats.model_sapiones_ats_config"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open()</field>
+    </record>
+
+    <!-- ================= Wizard ================= -->
+    <record id="view_schedule_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.interview.schedule.wizard.form</field>
+        <field name="model">sapiones.interview.schedule.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="candidate_id"/>
+                        <field name="reschedule_id" invisible="not reschedule_id"/>
+                        <field name="interviewer_id" options="{'no_create': True}"/>
+                        <field name="location"/>
+                    </group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="days"/>
+                        <button name="action_reload" type="object" string="Tải lại khung giờ" icon="fa-refresh" class="btn-secondary"/>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="slot_count">
+                    Không có khung giờ trống. Người phỏng vấn cần khai <b>Lịch rảnh</b>, hoặc chọn người phỏng vấn / khoảng ngày khác rồi bấm "Tải lại khung giờ".
+                </div>
+                <field name="slot_ids" invisible="not slot_count">
+                    <list create="0" delete="0" edit="0">
+                        <field name="label"/>
+                        <button name="action_book" type="object" string="Chọn &amp; gửi thư mời" class="btn-primary"/>
+                    </list>
+                </field>
+                <footer>
+                    <button special="cancel" string="Đóng"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_group_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.interview.group.wizard.form</field>
+        <field name="model">sapiones.interview.group.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Hệ thống lấy các khung trống của người phỏng vấn trong ngày (không đụng lịch đã chốt),
+                    xếp ứng viên "Chờ xếp lịch" theo thứ tự nộp hồ sơ vào các khung liền nhau. Bạn xoá bớt dòng nếu muốn, rồi xác nhận.</p>
+                <group>
+                    <group>
+                        <field name="interviewer_id" options="{'no_create': True}"/>
+                        <field name="date"/>
+                    </group>
+                    <group>
+                        <field name="requisition_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <button name="action_propose" type="object" string="Đề xuất xếp lịch" class="btn-primary"/>
+                    </group>
+                </group>
+                <field name="proposed" invisible="1"/>
+                <separator string="Đề xuất" invisible="not proposed"/>
+                <field name="line_ids" invisible="not proposed">
+                    <list editable="bottom" create="0">
+                        <field name="start"/>
+                        <field name="stop"/>
+                        <field name="candidate_id" readonly="1"/>
+                        <field name="job_title"/>
+                        <field name="applied_at"/>
+                    </list>
+                </field>
+                <separator string="Chưa xếp được" invisible="not unassigned_ids"/>
+                <field name="unassigned_ids" invisible="not unassigned_ids" readonly="1">
+                    <list>
+                        <field name="candidate_id"/>
+                        <field name="job_title"/>
+                        <field name="reason"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" type="object" string="Xác nhận &amp; gửi thư mời" class="btn-primary"
+                            invisible="not line_ids"/>
+                    <button special="cancel" string="Đóng"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_group_wizard" model="ir.actions.act_window">
+        <field name="name">Xếp lịch theo nhóm</field>
+        <field name="res_model">sapiones.interview.group.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_decide_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.interview.decide.wizard.form</field>
+        <field name="model">sapiones.interview.decide.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="interview_id"/>
+                    <field name="decision" widget="radio" options="{'horizontal': true}"/>
+                    <field name="reason_id" invisible="decision != 'fail'" required="decision == 'fail'"
+                           options="{'no_create': True}"/>
+                    <field name="note"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Xác nhận" class="btn-primary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_interview_decide_wizard" model="ir.actions.act_window">
+        <field name="name">Kết luận phỏng vấn</field>
+        <field name="res_model">sapiones.interview.decide.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

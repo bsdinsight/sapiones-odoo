@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Danh mục trường nhận việc MẪU — dự án chỉnh "Mã trường" theo đặc tả của hệ thống HR đích (vd. Workday). -->
+    <data noupdate="1">
+        <record id="of_fullname" model="sapiones.onboard.field">
+            <field name="sequence">10</field><field name="name">Họ và tên đầy đủ (như CCCD)</field>
+            <field name="code">legal_name</field><field name="input_type">text</field><field name="min_len">3</field>
+        </record>
+        <record id="of_dob" model="sapiones.onboard.field">
+            <field name="sequence">20</field><field name="name">Ngày sinh</field>
+            <field name="code">birth_date</field><field name="input_type">date</field>
+        </record>
+        <record id="of_idno" model="sapiones.onboard.field">
+            <field name="sequence">30</field><field name="name">Số CCCD</field>
+            <field name="code">national_id</field><field name="input_type">digits</field>
+            <field name="regex">^\d{12}$</field><field name="hint">12 chữ số</field><field name="sensitive" eval="True"/>
+        </record>
+        <record id="of_id_date" model="sapiones.onboard.field">
+            <field name="sequence">40</field><field name="name">Ngày cấp CCCD</field>
+            <field name="code">national_id_issue_date</field><field name="input_type">date</field>
+        </record>
+        <record id="of_address" model="sapiones.onboard.field">
+            <field name="sequence">50</field><field name="name">Địa chỉ thường trú</field>
+            <field name="code">permanent_address</field><field name="input_type">vn_address</field><field name="min_len">10</field>
+        </record>
+        <record id="of_tax" model="sapiones.onboard.field">
+            <field name="sequence">60</field><field name="name">Mã số thuế cá nhân</field>
+            <field name="code">tax_id</field><field name="input_type">digits</field><field name="required" eval="False"/>
+            <field name="hint">Nếu đã có — từ 01/7/2025 có thể dùng số CCCD</field>
+        </record>
+        <record id="of_bhxh" model="sapiones.onboard.field">
+            <field name="sequence">70</field><field name="name">Mã số BHXH</field>
+            <field name="code">social_insurance_no</field><field name="input_type">digits</field><field name="required" eval="False"/>
+            <field name="hint">Nếu đã từng đóng BHXH</field>
+        </record>
+        <record id="of_bank_acc" model="sapiones.onboard.field">
+            <field name="sequence">80</field><field name="name">Số tài khoản ngân hàng nhận lương</field>
+            <field name="code">bank_account</field><field name="input_type">digits</field><field name="min_len">6</field>
+            <field name="sensitive" eval="True"/>
+        </record>
+        <record id="of_bank" model="sapiones.onboard.field">
+            <field name="sequence">90</field><field name="name">Tên ngân hàng</field>
+            <field name="code">bank_name</field><field name="input_type">text</field>
+        </record>
+        <record id="of_emg_name" model="sapiones.onboard.field">
+            <field name="sequence">100</field><field name="name">Người liên hệ khẩn cấp</field>
+            <field name="code">emergency_contact_name</field><field name="input_type">text</field>
+        </record>
+        <record id="of_emg_phone" model="sapiones.onboard.field">
+            <field name="sequence">110</field><field name="name">SĐT người liên hệ khẩn cấp</field>
+            <field name="code">emergency_contact_phone</field><field name="input_type">phone</field>
+        </record>
+
+        <record id="channel_walkin" model="sapiones.apply.channel">
+            <field name="sequence">80</field><field name="name">Đến trực tiếp cửa hàng (walk-in)</field>
+            <field name="code">walkin</field><field name="source">other</field>
+        </record>
+
+        <record id="channel_feed" model="sapiones.apply.channel">
+            <field name="sequence">90</field><field name="name">Trang tổng hợp việc làm (feed)</field>
+            <field name="code">feed</field><field name="source">jobboard</field>
+        </record>
+
+        <record id="mail_template_offer" model="mail.template">
+            <field name="name">Tuyển dụng: Thư mời nhận việc</field>
+            <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+            <field name="subject">[{{ object.company_id.name }}] Mời nhận việc {{ object.job_title or '' }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.name or ''"/>,</p>
+    <p>Chúc mừng bạn đã trúng tuyển vị trí <b><t t-out="object.job_title or ''"/></b>
+       <t t-if="object.store_id"> tại <t t-out="object.store_id.name or ''"/></t>.</p>
+    <p>Ngày nhận việc dự kiến: <b><t t-out="object.onboard_date and object.onboard_date.strftime('%d/%m/%Y') or ''"/></b>.</p>
+    <p>Vui lòng bấm vào nút dưới đây để <b>xác nhận nhận việc</b> và điền thông tin làm hồ sơ nhân viên:</p>
+    <p style="margin:18px 0">
+        <a t-att-href="ctx.get('offer_url')" style="background:#0F6E56;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Xác nhận nhận việc</a>
+    </p>
+    <p style="color:#6b7c76;font-size:12px">Link chỉ dùng cho riêng bạn và có thời hạn. Không chuyển tiếp email này.</p>
+    <p>Trân trọng,<br/>Bộ phận Nhân sự — <t t-out="object.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="cron_offer_expire" model="ir.cron">
+            <field name="name">Tuyển dụng: đánh dấu link mời nhận việc hết hạn</field>
+            <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_offer_expire()</field>
+            <field name="interval_number">1</field><field name="interval_type">hours</field>
+        </record>
+        <record id="cron_purge_after_sync" model="ir.cron">
+            <field name="name">Tuyển dụng: che dữ liệu nhạy cảm sau khi đồng bộ</field>
+            <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_purge_after_sync()</field>
+            <field name="interval_number">1</field><field name="interval_type">days</field>
+        </record>
+        <record id="cron_hris_sync" model="ir.cron">
+            <field name="name">Tuyển dụng: chạy các lượt đồng bộ hệ thống HR</field>
+            <field name="model_id" ref="sapiones_ats.model_sapiones_hris_sync_job"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_process()</field>
+            <field name="interval_number">2</field><field name="interval_type">minutes</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_connect_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.license.connect.wizard.form</field>
+        <field name="model">sapiones.license.connect.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Kết nối Sapiones (miễn phí)">
+                <field name="step" invisible="1"/>
+                <field name="request_id" invisible="1"/>
+                <div class="alert alert-info" role="status" invisible="step != 'form'">
+                    Kết nối miễn phí để dùng AI tuyển dụng (10 ứng viên miễn phí cho mỗi công ty) và đăng tin lên
+                    tuyendung.sapiones.com. Sapiones gửi mã xác nhận tới email bạn nhập; không cần thẻ thanh toán.
+                </div>
+                <group invisible="step != 'form'">
+                    <field name="email" required="step == 'form'" placeholder="ten@congty.vn"/>
+                    <field name="company" required="step == 'form'"/>
+                    <field name="mst" placeholder="Không bắt buộc"/>
+                    <field name="name"/>
+                </group>
+                <div class="alert alert-success" role="status" invisible="step == 'form' or not message">
+                    <field name="message" nolabel="1"/>
+                </div>
+                <group invisible="step != 'code'">
+                    <field name="code" required="step == 'code'" placeholder="6 chữ số"/>
+                </group>
+                <footer>
+                    <button name="action_send" type="object" string="Gửi mã" class="btn-primary"
+                            invisible="step != 'form'"/>
+                    <button name="action_verify" type="object" string="Xác nhận" class="btn-primary"
+                            invisible="step != 'code'"/>
+                    <button name="action_resend" type="object" string="Gửi lại mã" invisible="step != 'code'"/>
+                    <button name="action_back" type="object" string="Đổi email" invisible="step != 'code'"/>
+                    <button string="Đóng" special="cancel" class="btn-primary" invisible="step != 'done'"/>
+                    <button string="Huỷ" special="cancel" invisible="step == 'done'"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_connect_wizard" model="ir.actions.act_window">
+        <field name="name">Kết nối Sapiones (miễn phí)</field>
+        <field name="res_model">sapiones.license.connect.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

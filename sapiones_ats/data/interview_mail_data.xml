@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="mail_template_interview_invite" model="mail.template">
+            <field name="name">Tuyển dụng: Thư mời phỏng vấn</field>
+            <field name="model_id" ref="sapiones_ats.model_sapiones_interview"/>
+            <field name="subject">[{{ object.candidate_id.company_id.name }}] Mời phỏng vấn {{ object.job_title or '' }} — {{ object.start_display }}</field>
+            <field name="email_from">{{ object.candidate_id.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.candidate_id.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.candidate_id.name or ''"/>,</p>
+    <p>Chúc mừng bạn đã qua vòng sàng lọc hồ sơ vị trí <b><t t-out="object.job_title or ''"/></b>.
+       Chúng tôi mời bạn tham gia phỏng vấn:</p>
+    <table style="border-collapse:collapse;margin:8px 0">
+        <tr><td style="padding:4px 12px 4px 0;color:#6b7c76">Thời gian</td><td><b><t t-out="object.start_display or ''"/></b></td></tr>
+        <tr t-if="object.location"><td style="padding:4px 12px 4px 0;color:#6b7c76">Địa điểm</td><td><t t-out="object.location or ''"/></td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#6b7c76">Người phỏng vấn</td><td><t t-out="object.interviewer_id.name or ''"/></td></tr>
+    </table>
+    <p>Nếu không thể tham dự, vui lòng trả lời email này để chúng tôi sắp xếp lại lịch.</p>
+    <p>Trân trọng,<br/>Bộ phận Nhân sự — <t t-out="object.candidate_id.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_interview_reschedule" model="mail.template">
+            <field name="name">Tuyển dụng: Đổi lịch phỏng vấn</field>
+            <field name="model_id" ref="sapiones_ats.model_sapiones_interview"/>
+            <field name="subject">[{{ object.candidate_id.company_id.name }}] Đổi lịch phỏng vấn {{ object.job_title or '' }} — {{ object.start_display }}</field>
+            <field name="email_from">{{ object.candidate_id.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.candidate_id.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.candidate_id.name or ''"/>,</p>
+    <p>Lịch phỏng vấn vị trí <b><t t-out="object.job_title or ''"/></b> của bạn đã được <b>đổi sang</b>:</p>
+    <p style="font-size:16px"><b><t t-out="object.start_display or ''"/></b>
+       <t t-if="object.location"><br/><t t-out="object.location or ''"/></t></p>
+    <p>Lịch cũ không còn hiệu lực. Xin lỗi vì sự bất tiện.</p>
+    <p>Trân trọng,<br/>Bộ phận Nhân sự — <t t-out="object.candidate_id.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_interview_cancel" model="mail.template">
+            <field name="name">Tuyển dụng: Huỷ lịch phỏng vấn</field>
+            <field name="model_id" ref="sapiones_ats.model_sapiones_interview"/>
+            <field name="subject">[{{ object.candidate_id.company_id.name }}] Huỷ lịch phỏng vấn {{ object.job_title or '' }}</field>
+            <field name="email_from">{{ object.candidate_id.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.candidate_id.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.candidate_id.name or ''"/>,</p>
+    <p>Buổi phỏng vấn lúc <b><t t-out="object.start_display or ''"/></b> cho vị trí
+       <t t-out="object.job_title or ''"/> đã được huỷ. Chúng tôi sẽ liên hệ lại để hẹn lịch mới.</p>
+    <p>Trân trọng,<br/>Bộ phận Nhân sự — <t t-out="object.candidate_id.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_interview_reminder" model="mail.template">
+            <field name="name">Tuyển dụng: Nhắc lịch phỏng vấn</field>
+            <field name="model_id" ref="sapiones_ats.model_sapiones_interview"/>
+            <field name="subject">[{{ object.candidate_id.company_id.name }}] Nhắc lịch phỏng vấn — {{ object.start_display }}</field>
+            <field name="email_from">{{ object.candidate_id.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.candidate_id.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.candidate_id.name or ''"/>,</p>
+    <p>Nhắc bạn lịch phỏng vấn vị trí <b><t t-out="object.job_title or ''"/></b>:
+       <b><t t-out="object.start_display or ''"/></b>
+       <t t-if="object.location"> tại <t t-out="object.location or ''"/></t>.</p>
+    <p>Hẹn gặp bạn!<br/>Bộ phận Nhân sự — <t t-out="object.candidate_id.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_interview_fail" model="mail.template">
+            <field name="name">Tuyển dụng: Kết quả phỏng vấn (chưa phù hợp)</field>
+            <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+            <field name="subject">[{{ object.company_id.name }}] Kết quả phỏng vấn {{ object.job_title or '' }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.name or ''"/>,</p>
+    <p>Cảm ơn bạn đã dành thời gian phỏng vấn vị trí <b><t t-out="object.job_title or ''"/></b>
+       tại <t t-out="object.company_id.name or ''"/>.</p>
+    <p>Chúng tôi rất tiếc lần này chưa thể tiếp tục cùng bạn. Hồ sơ của bạn được lưu lại cho các cơ hội phù hợp sau.</p>
+    <p>Chúc bạn nhiều thành công,<br/>Bộ phận Nhân sự — <t t-out="object.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+    </data>
+</odoo>

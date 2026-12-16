@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ai_prescreen_form" model="ir.ui.view">
+        <field name="name">sapiones.ai.prescreen.form</field>
+        <field name="model">sapiones.ai.prescreen</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_open_page" type="object" string="Mở trang ứng viên" icon="fa-external-link"/>
+                    <button name="action_rerun_summary" type="object" string="Chạy lại tóm tắt AI" invisible="state != 'done'"/>
+                    <button name="action_cancel" type="object" string="Huỷ link" invisible="state not in ('sent', 'in_progress')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="sent,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-secondary py-2" role="status">
+                        <i class="fa fa-info-circle"/> Kết quả AI chỉ để tham khảo, không đổi trạng thái ứng viên. Cửa hàng trưởng phỏng vấn trực tiếp và quyết định.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="candidate_id"/>
+                            <field name="recommendation" widget="badge" decoration-success="recommendation == 'invite'"
+                                   decoration-warning="recommendation == 'consider'" decoration-danger="recommendation == 'concern'"/>
+                            <field name="overall_pct" widget="progressbar"/>
+                        </group>
+                        <group>
+                            <field name="started_at"/>
+                            <field name="done_at"/>
+                            <field name="answer_count"/>
+                            <field name="ai_error" invisible="not ai_error"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Đánh giá sơ bộ" name="result">
+                            <field name="summary" nolabel="1" class="mb-3"/>
+                            <field name="score_ids" nolabel="1">
+                                <list>
+                                    <field name="criterion_id" width="230px"/>
+                                    <field name="weight" string="Trọng số %" width="90px"/>
+                                    <field name="score" width="70px"/>
+                                    <field name="evidence"/>
+                                </list>
+                            </field>
+                            <group>
+                                <group string="Điểm mạnh"><field name="strengths" nolabel="1" colspan="2"/></group>
+                                <group string="Cần hỏi kỹ khi gặp trực tiếp"><field name="concerns" nolabel="1" colspan="2"/></group>
+                            </group>
+                            <group string="Cờ cảnh báo" invisible="not flags"><field name="flags" nolabel="1" colspan="2"/></group>
+                        </page>
+                        <page string="Hội thoại" name="transcript">
+                            <field name="transcript_html" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ai_prescreen_list" model="ir.ui.view">
+        <field name="name">sapiones.ai.prescreen.list</field>
+        <field name="model">sapiones.ai.prescreen</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="create_date" string="Gửi lúc"/>
+                <field name="candidate_id"/>
+                <field groups="sapiones_ats.group_multi_store" name="store_id"/>
+                <field name="answer_count"/>
+                <field name="overall_pct" widget="progressbar"/>
+                <field name="recommendation" widget="badge" decoration-success="recommendation == 'invite'"
+                       decoration-warning="recommendation == 'consider'" decoration-danger="recommendation == 'concern'"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'in_progress'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_ai_prescreen" model="ir.actions.act_window">
+        <field name="name">Phỏng vấn sơ bộ AI</field>
+        <field name="res_model">sapiones.ai.prescreen</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_candidate_form_prescreen" model="ir.ui.view">
+        <field name="name">sapiones.candidate.form.prescreen</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_form_interview"/>
+        <field name="arch" type="xml">
+            <button name="action_open_interview_page" position="after">
+                <button name="action_send_prescreen" type="object" string="Gửi phỏng vấn AI" icon="fa-comments"
+                        invisible="ats_status not in ('hr_review', 'wait_schedule', 'interview_scheduled') or prescreen_state in ('sent', 'in_progress', 'done')"
+                        confirm="Gửi link phỏng vấn sơ bộ với AI cho ứng viên qua email?"/>
+            </button>
+            <page name="interview_questions" position="before">
+                <page string="Phỏng vấn AI" name="ai_prescreen" invisible="not prescreen_id">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <field name="prescreen_state" widget="badge" decoration-success="prescreen_state == 'done'"
+                               decoration-info="prescreen_state in ('sent', 'in_progress')"/>
+                        <span class="text-muted">AI đề xuất</span>
+                        <field name="prescreen_recommendation" widget="badge" invisible="not prescreen_recommendation"
+                               decoration-success="prescreen_recommendation == 'invite'"
+                               decoration-warning="prescreen_recommendation == 'consider'"
+                               decoration-danger="prescreen_recommendation == 'concern'"/>
+                        <span invisible="not prescreen_pct" class="text-muted">· Điểm sơ bộ <b><field name="prescreen_pct" class="oe_inline"/>%</b></span>
+                        <button name="action_open_prescreen_page" type="object" string="Trang ứng viên" icon="fa-external-link"
+                                class="btn-link ms-auto"/>
+                    </div>
+                    <div class="alert alert-secondary py-2 small" role="status">
+                        <i class="fa fa-info-circle"/> Chỉ để tham khảo — không đổi trạng thái ứng viên. Cửa hàng trưởng phỏng vấn trực tiếp và quyết định.
+                    </div>
+                    <field name="prescreen_error" class="text-danger" invisible="not prescreen_error"/>
+                    <field name="prescreen_summary" nolabel="1" invisible="not prescreen_summary" class="mb-3"/>
+                    <field name="prescreen_score_ids" nolabel="1" invisible="not prescreen_score_ids">
+                        <list>
+                            <field name="criterion_id" width="230px"/>
+                            <field name="weight" string="Trọng số %" width="90px"/>
+                            <field name="score" width="70px"/>
+                            <field name="evidence"/>
+                        </list>
+                    </field>
+                    <group invisible="not prescreen_summary">
+                        <group string="Điểm mạnh"><field name="prescreen_strengths" nolabel="1" colspan="2"/></group>
+                        <group string="Cần hỏi kỹ khi gặp trực tiếp"><field name="prescreen_concerns" nolabel="1" colspan="2"/></group>
+                    </group>
+                    <group string="Cờ cảnh báo" invisible="not prescreen_flags"><field name="prescreen_flags" nolabel="1" colspan="2"/></group>
+                    <separator string="Hội thoại"/>
+                    <field name="prescreen_transcript" nolabel="1"/>
+                </page>
+            </page>
+        </field>
+    </record>
+</odoo>

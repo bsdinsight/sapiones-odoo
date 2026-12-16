@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="prescreen_page" name="Sapiones ATS - phỏng vấn sơ bộ với AI">
+        <t t-call="sapiones_ats.apply_layout">
+            <link rel="stylesheet" href="/sapiones_ats/static/src/prescreen.css"/>
+            <div class="top ps-top">
+                <div class="co"><t t-out="company.name"/></div>
+                <h1>Phỏng vấn sơ bộ</h1>
+                <div class="meta" t-if="cand"><t t-out="cand.job_title"/><t t-if="cand.store_id and cand.store_id.name not in (cand.job_title or '')"> · <t t-out="cand.store_id.name"/></t></div>
+            </div>
+            <div class="wrap">
+                <div class="card done" t-if="not s">
+                    <h2 style="font-size:20px">Link không hợp lệ</h2>
+                    <p>Đường link không đúng hoặc đã được thay bằng link mới. Vui lòng kiểm tra email mới nhất.</p>
+                </div>
+                <div class="card done" t-elif="s.state == 'expired'">
+                    <h2 style="font-size:20px">Link đã hết hạn</h2>
+                    <p>Vui lòng liên hệ bộ phận Nhân sự để được gửi lại.</p>
+                </div>
+                <div class="card done" t-elif="s.state == 'cancelled'">
+                    <p>Buổi phỏng vấn này đã được thay bằng link mới. Vui lòng kiểm tra email mới nhất.</p>
+                </div>
+
+                <div class="card done" t-elif="s.state == 'sent' and window == 'too_early'">
+                    <h2 style="font-size:20px">Chưa đến giờ phỏng vấn</h2>
+                    <p>Buổi phỏng vấn sơ bộ mở <b><t t-out="when"/></b>. Bạn quay lại trang này hoặc mở app Sapiones đúng giờ nhé.</p>
+                    <p t-if="s.prep_note" class="text-muted"><t t-out="s.prep_note"/></p>
+                </div>
+                <div class="card done" t-elif="s.state in ('sent', 'in_progress') and window == 'expired'">
+                    <h2 style="font-size:20px">Đã quá giờ phỏng vấn</h2>
+                    <p>Vui lòng liên hệ bộ phận Nhân sự để được hẹn lại.</p>
+                </div>
+                <!-- chưa bắt đầu: giới thiệu + đồng ý -->
+                <form t-elif="s.state == 'sent'" t-attf-action="/phong-van-ai/#{token}/bat-dau" method="post">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="card">
+                        <h2>Chào <t t-out="cand.name"/>,</h2>
+                        <p>Cảm ơn bạn đã ứng tuyển. Trước khi gặp Cửa hàng trưởng, bạn trả lời <b><t t-out="n_questions"/> câu hỏi ngắn</b> bằng tin nhắn với trợ lý tuyển dụng AI.</p>
+                        <ul class="ps-points">
+                            <li>Mất khoảng 10 phút, trả lời trên điện thoại lúc nào cũng được.</li>
+                            <li>Câu hỏi dựa trên hồ sơ của bạn và yêu cầu công việc.</li>
+                            <li>AI chỉ tóm tắt để Cửa hàng trưởng chuẩn bị buổi gặp — <b>AI không quyết định</b> kết quả tuyển dụng.</li>
+                        </ul>
+                        <label class="chk"><input type="checkbox" name="consent" value="1" required="required"/>
+                            <span>Tôi đồng ý để AI ghi nhận và tóm tắt câu trả lời của tôi cho mục đích tuyển dụng.</span></label>
+                    </div>
+                    <button type="submit" class="btn">Bắt đầu</button>
+                </form>
+
+                <!-- đang trả lời / đã xong: khung chat -->
+                <t t-else="">
+                    <div id="ps-chat" class="ps-chat" t-att-data-token="token" t-att-data-state="s.state">
+                        <t t-foreach="s.message_ids.sorted('id')" t-as="m">
+                            <div t-attf-class="ps-msg ps-#{m.role}"><t t-out="m.content"/></div>
+                        </t>
+                    </div>
+                    <div class="ps-progress" id="ps-progress"/>
+                    <form id="ps-form" class="ps-form" t-if="s.state == 'in_progress'" autocomplete="off">
+                        <button type="button" class="ps-icon" id="ps-mic" hidden="1" title="Bấm để nói, bấm lại để dừng"
+                                aria-label="Trả lời bằng giọng nói">🎤</button>
+                        <textarea id="ps-input" rows="2" maxlength="1500" placeholder="Nhập câu trả lời của bạn…"/>
+                        <button type="submit" class="btn" id="ps-send">Gửi</button>
+                    </form>
+                    <div class="ps-tools" t-if="s.state == 'in_progress'">
+                        <button type="button" class="ps-link" id="ps-speak" hidden="1">🔈 Đọc câu hỏi thành tiếng: tắt</button>
+                        <span class="ps-hint" id="ps-mic-hint"/>
+                    </div>
+                    <div class="card done ps-end" id="ps-end" t-att-style="s.state != 'done' and 'display:none' or None">
+                        <div class="ic">✓</div>
+                        <p>Bạn đã hoàn thành phỏng vấn sơ bộ. Bộ phận tuyển dụng sẽ liên hệ về bước tiếp theo.</p>
+                    </div>
+                    <script src="/sapiones_ats/static/src/prescreen.js"/>
+                </t>
+            </div>
+        </t>
+    </template>
+</odoo>

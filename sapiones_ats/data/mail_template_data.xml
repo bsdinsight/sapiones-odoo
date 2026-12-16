@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- auto_delete=False: giữ lại email đã gửi làm nhật ký gửi/nhận (xem ở nút "Email" trên ứng viên). -->
+    <data noupdate="1">
+        <record id="mail_template_receipt" model="mail.template">
+            <field name="name">Tuyển dụng: Xác nhận đã nhận hồ sơ</field>
+            <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+            <field name="subject">[{{ object.company_id.name }}] Đã nhận hồ sơ ứng tuyển {{ object.job_title or '' }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.name or ''"/>,</p>
+    <p><t t-out="object.company_id.name or ''"/> đã nhận được hồ sơ ứng tuyển vị trí
+       <b><t t-out="object.job_title or ''"/></b> của bạn.</p>
+    <p>Chúng tôi sẽ xem xét và liên hệ với bạn qua email hoặc số điện thoại
+       <t t-out="object.phone or ''"/> trong thời gian sớm nhất.</p>
+    <p>Cảm ơn bạn đã quan tâm.<br/>Bộ phận Nhân sự — <t t-out="object.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_rejection" model="mail.template">
+            <field name="name">Tuyển dụng: Kết quả sàng lọc (chưa phù hợp)</field>
+            <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+            <field name="subject">[{{ object.company_id.name }}] Kết quả ứng tuyển {{ object.job_title or '' }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.name or ''"/>,</p>
+    <p>Cảm ơn bạn đã ứng tuyển vị trí <b><t t-out="object.job_title or ''"/></b>
+       tại <t t-out="object.company_id.name or ''"/>.</p>
+    <p>Sau khi xem xét, chúng tôi rất tiếc hồ sơ của bạn chưa phù hợp với yêu cầu của vị trí lần này.
+       Chúng tôi mong có dịp hợp tác với bạn ở những cơ hội sau.</p>
+    <p>Trân trọng,<br/>Bộ phận Nhân sự — <t t-out="object.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_on_hold" model="mail.template">
+            <field name="name">Tuyển dụng: Tạm dừng xử lý hồ sơ</field>
+            <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+            <field name="subject">[{{ object.company_id.name }}] Cập nhật về hồ sơ ứng tuyển {{ object.job_title or '' }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.name or ''"/>,</p>
+    <p>Vị trí <b><t t-out="object.job_title or ''"/></b> bạn ứng tuyển tại
+       <t t-out="object.company_id.name or ''"/> hiện đã tạm dừng tuyển.</p>
+    <p>Hồ sơ của bạn vẫn được lưu lại; chúng tôi sẽ liên hệ khi vị trí mở lại hoặc có vị trí phù hợp.</p>
+    <p>Trân trọng,<br/>Bộ phận Nhân sự — <t t-out="object.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+    </data>
+</odoo>

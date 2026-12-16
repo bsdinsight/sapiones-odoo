@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="stage_new" model="sapiones.recruitment.stage">
+            <field name="name">Mới</field><field name="sequence">1</field>
+        </record>
+        <record id="stage_screening" model="sapiones.recruitment.stage">
+            <field name="name">Sàng lọc CV</field><field name="sequence">2</field>
+        </record>
+        <record id="stage_interview" model="sapiones.recruitment.stage">
+            <field name="name">Phỏng vấn</field><field name="sequence">3</field>
+        </record>
+        <record id="stage_offer" model="sapiones.recruitment.stage">
+            <field name="name">Đề nghị</field><field name="sequence">4</field>
+        </record>
+        <record id="stage_hired" model="sapiones.recruitment.stage">
+            <field name="name">Trúng tuyển</field><field name="sequence">5</field>
+            <field name="is_hired">1</field>
+        </record>
+        <record id="stage_refused" model="sapiones.recruitment.stage">
+            <field name="name">Từ chối</field><field name="sequence">6</field>
+            <field name="is_refused">1</field><field name="fold">1</field>
+        </record>
+    </data>
+</odoo>

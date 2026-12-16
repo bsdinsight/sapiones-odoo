@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="offer_page" name="Sapiones ATS - mời nhận việc">
+        <t t-call="sapiones_ats.apply_layout">
+            <t t-set="title" t-value="'Mời nhận việc'"/>
+            <div class="top">
+                <div class="co"><t t-out="company.name"/></div>
+                <h1 t-if="cand">Chúc mừng <t t-out="cand.name"/>!</h1>
+                <h1 t-else="">Mời nhận việc</h1>
+                <div class="meta" t-if="cand"><t t-out="cand.job_title"/><t t-if="cand.store_id"> · <t t-out="cand.store_id.name"/></t></div>
+            </div>
+            <div class="wrap">
+                <!-- link sai / hết hạn / đã trả lời -->
+                <div class="card done" t-if="state == 'invalid'">
+                    <h2 style="font-size:20px">Link không hợp lệ</h2>
+                    <p>Đường link không đúng hoặc đã được thay bằng thư mời mới. Vui lòng kiểm tra email mới nhất.</p>
+                </div>
+                <div class="card done" t-if="state == 'expired'">
+                    <h2 style="font-size:20px">Link đã hết hạn</h2>
+                    <p>Vui lòng liên hệ bộ phận Nhân sự để được gửi lại thư mời.</p>
+                </div>
+                <div class="card done" t-if="state == 'accepted'">
+                    <div class="ic">✓</div>
+                    <h2 style="font-size:20px">Bạn đã xác nhận nhận việc</h2>
+                    <p>Hẹn gặp bạn ngày <b><t t-out="onboard_date"/></b><t t-if="cand.store_id"> tại <t t-out="cand.store_id.name"/><t t-if="cand.store_id.address"> (<t t-out="cand.store_id.address"/>)</t></t>.</p>
+                </div>
+                <div class="card done" t-if="state == 'declined'">
+                    <h2 style="font-size:20px">Đã ghi nhận bạn từ chối</h2>
+                    <p>Cảm ơn bạn đã phản hồi. Chúc bạn nhiều thành công.</p>
+                </div>
+                <div class="card done" t-if="state == 'none'">
+                    <p>Thư mời chưa sẵn sàng. Vui lòng liên hệ bộ phận Nhân sự.</p>
+                </div>
+
+                <!-- thư mời đang mở -->
+                <t t-if="state == 'sent'">
+                    <div class="card">
+                        <h2>Thông tin nhận việc</h2>
+                        <div class="jd">
+                            <p>Vị trí: <b><t t-out="cand.job_title"/></b></p>
+                            <p t-if="cand.store_id">Nơi làm việc: <b><t t-out="cand.store_id.name"/></b><t t-if="cand.store_id.address"> — <t t-out="cand.store_id.address"/></t></p>
+                            <p>Ngày nhận việc: <b><t t-out="onboard_date"/></b></p>
+                            <p class="hint">Vui lòng phản hồi trước <t t-out="expires"/>.</p>
+                        </div>
+                    </div>
+
+                    <form t-attf-action="/nhan-viec/#{token}/dong-y" method="post" novalidate="novalidate">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="alert" t-if="errors">Vui lòng kiểm tra lại các mục được đánh dấu.</div>
+                        <div class="card">
+                            <h2>Xác nhận thông tin để làm hồ sơ nhân viên</h2>
+                            <p class="hint">Chỉ cần nhập chữ, không cần tải giấy tờ. Thông tin nhạy cảm được mã hoá khi lưu.</p>
+                            <t t-foreach="fields" t-as="f">
+                                <t t-set="key" t-value="'f_%s' % f.id"/>
+                                <label class="f" t-att-for="key"><t t-out="f.name"/> <span class="req" t-if="f.required">*</span></label>
+                                <t t-if="f.input_type == 'vn_address'">
+                                    <select t-attf-name="f_#{f.id}_tinh" class="sel" t-attf-data-vn-state="f#{f.id}">
+                                        <option value="">— Tỉnh / Thành phố —</option>
+                                        <t t-foreach="provinces" t-as="pv">
+                                            <option t-att-value="pv.id" t-att-selected="post.get('f_%s_tinh' % f.id) == str(pv.id) and 'selected' or None"><t t-out="pv.name"/></option>
+                                        </t>
+                                    </select>
+                                    <select t-attf-name="f_#{f.id}_xa" class="sel" t-attf-data-vn-ward="f#{f.id}" t-att-data-selected="post.get('f_%s_xa' % f.id) or ''" style="margin-top:8px">
+                                        <option value="">— Chọn Tỉnh / TP trước —</option>
+                                    </select>
+                                    <input type="text" t-attf-name="f_#{f.id}_so" t-att-value="post.get('f_%s_so' % f.id)" placeholder="Số nhà, tên đường / thôn, ấp" style="margin-top:8px" autocomplete="off"/>
+                                </t>
+                                <input t-else="" t-att-type="f.input_type == 'email' and 'email' or (f.input_type in ('phone',) and 'tel' or 'text')"
+                                       t-att-id="key" t-att-name="key" t-att-value="post.get(key)"
+                                       t-att-inputmode="f.input_type in ('digits', 'phone') and 'numeric' or None"
+                                       t-att-placeholder="f.input_type == 'date' and 'ngày/tháng/năm' or None"
+                                       autocomplete="off"/>
+                                <div class="hint" t-if="f.hint"><t t-out="f.hint"/></div>
+                                <div class="err" t-if="errors.get(f.id)"><t t-out="errors[f.id]"/></div>
+                            </t>
+                        </div>
+                        <button type="submit" class="btn">Đồng ý nhận việc</button>
+                    </form>
+                    <script t-if="has_vn_address" src="/sapiones_ats/static/src/vn_address.js"/>
+
+                    <form t-attf-action="/nhan-viec/#{token}/tu-choi" method="post" style="margin-top:14px"
+                          onsubmit="return confirm('Bạn chắc chắn từ chối nhận việc?');">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="card">
+                            <h2>Không thể nhận việc?</h2>
+                            <textarea name="reason" placeholder="Lý do (không bắt buộc)" maxlength="250"/>
+                            <button type="submit" class="btn" style="background:#fff;color:#c0392b;border:1px solid #e7b7b1;margin-top:10px">Từ chối</button>
+                        </div>
+                    </form>
+                </t>
+            </div>
+        </t>
+    </template>
+</odoo>

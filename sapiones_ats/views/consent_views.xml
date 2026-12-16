@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_consent_list" model="ir.ui.view">
+        <field name="name">sapiones.consent.text.list</field>
+        <field name="model">sapiones.consent.text</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="version"/>
+                <field name="retention_days"/>
+                <field name="date_active"/>
+                <field name="candidate_count"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'"
+                       decoration-muted="state == 'archived'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_consent_form" model="ir.ui.view">
+        <field name="name">sapiones.consent.text.form</field>
+        <field name="model">sapiones.consent.text</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_activate" type="object" string="Đưa vào dùng" class="btn-primary"
+                            invisible="state != 'draft'"
+                            confirm="Văn bản đang dùng sẽ chuyển sang 'Đã thay thế'. Ứng viên mới sẽ đồng ý theo văn bản này. Tiếp tục?"/>
+                    <button name="action_new_version" type="object" string="Tạo phiên bản mới"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,archived"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert">
+                        Theo <b>Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15</b> và <b>NĐ 356/2025</b>: sự đồng ý phải rõ ràng,
+                        không đánh dấu sẵn và chứng minh được. Sapiones lưu phiên bản văn bản, thời điểm, IP và trình duyệt
+                        của từng ứng viên. Văn bản mẫu cần được pháp chế doanh nghiệp rà soát trước khi dùng thật.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                        <span class="text-muted">Phiên bản <field name="version" class="oe_inline"/></span>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="retention_days"/>
+                            <field name="ai_required" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="date_active"/>
+                            <field name="candidate_count"/>
+                        </group>
+                    </group>
+                    <separator string="Đồng ý xử lý dữ liệu (bắt buộc)"/>
+                    <field name="body" readonly="state != 'draft'"/>
+                    <separator string="Đồng ý riêng cho AI đọc CV"/>
+                    <field name="ai_body" readonly="state != 'draft'"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_consent" model="ir.actions.act_window">
+        <field name="name">Văn bản đồng ý dữ liệu</field>
+        <field name="res_model">sapiones.consent.text</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

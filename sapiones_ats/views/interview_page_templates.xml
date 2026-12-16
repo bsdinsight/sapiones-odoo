@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="interview_page" name="Sapiones ATS - màn phỏng vấn">
+        &lt;!DOCTYPE html&gt;
+        <html lang="vi">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <meta name="robots" content="noindex"/>
+                <title>Phỏng vấn · <t t-out="cand.name"/></title>
+                <link rel="stylesheet" href="/sapiones_ats/static/src/interview_page.css"/>
+            </head>
+            <body t-att-data-iid="iv.id" t-att-data-readonly="readonly and '1' or '0'">
+                <header class="top">
+                    <div class="row1">
+                        <a class="back" t-attf-href="/odoo/action-sapiones_recruitment_vn.action_candidate/#{cand.id}">← Hồ sơ</a>
+                        <span t-attf-class="pill st-#{iv.state}"><t t-out="state_label"/></span>
+                    </div>
+                    <h1><t t-out="cand.name"/></h1>
+                    <div class="meta">
+                        <t t-out="cand.job_title"/> · <t t-out="iv.start_display"/>
+                        <t t-if="iv.location"> · <t t-out="iv.location"/></t>
+                    </div>
+                    <div class="actions">
+                        <a t-if="cand.cv" class="btn ghost" t-attf-href="/phong-van/#{iv.id}/cv" target="_blank" rel="noopener">Xem CV</a>
+                        <button t-if="not readonly and iv.state == 'scheduled'" class="btn ghost" id="btn-noshow" type="button">Ứng viên vắng</button>
+                    </div>
+                </header>
+
+                <main class="wrap">
+                    <div class="decided" t-if="iv.decision">
+                        Đã kết luận: <b t-out="decision_label"/>
+                        bởi <t t-out="iv.decided_by.name"/> lúc <t t-out="decided_at"/>
+                        <t t-if="iv.fail_reason_id"> — <t t-out="iv.fail_reason_id.name"/></t>
+                    </div>
+
+                    <!-- ===== Hồ sơ tóm tắt ===== -->
+                    <section class="card">
+                        <h2>Hồ sơ</h2>
+                        <div class="kv">
+                            <div><span>Sàng lọc</span><b><t t-out="int(round(cand.screening_pct))"/>%</b></div>
+                            <div><span>Kênh</span><b><t t-out="cand.source_channel_id.name or '—'"/></b></div>
+                            <div><span>Điện thoại</span><b><t t-out="cand.phone or '—'"/></b></div>
+                        </div>
+                        <details t-if="cand.answer_ids">
+                            <summary>Câu trả lời sàng lọc</summary>
+                            <ul class="answers">
+                                <li t-foreach="cand.answer_ids" t-as="a">
+                                    <span t-out="a.question_id.name"/> → <b t-out="a.option_id.name or a.value_text or '—'"/>
+                                </li>
+                            </ul>
+                        </details>
+                    </section>
+
+                    <!-- ===== Kết quả phỏng vấn sơ bộ với AI (nếu có) ===== -->
+                    <t t-set="ps" t-value="cand.prescreen_id"/>
+                    <section class="card ps-card" t-if="ps and ps.state == 'done'">
+                        <h2>Phỏng vấn sơ bộ với AI
+                            <span t-if="ps.recommendation" t-attf-class="ps-rec ps-rec-#{ps.recommendation}"><t t-out="ps.recommendation_label"/> · <t t-out="int(round(ps.overall_pct))"/>%</span>
+                        </h2>
+                        <p class="hint">Chỉ để tham khảo. Dùng để chuẩn bị câu hỏi, không thay buổi phỏng vấn.</p>
+                        <p t-if="ps.summary" t-out="ps.summary"/>
+                        <div class="ps-cols" t-if="ps.concerns or ps.strengths">
+                            <div t-if="ps.strengths"><b>Điểm mạnh</b><div class="pre" t-out="ps.strengths"/></div>
+                            <div t-if="ps.concerns"><b>Nên hỏi kỹ</b><div class="pre" t-out="ps.concerns"/></div>
+                        </div>
+                        <details>
+                            <summary>Xem hội thoại (<t t-out="ps.answer_count"/> câu trả lời)</summary>
+                            <div class="ps-tr" t-foreach="ps.message_ids.sorted('id')" t-as="m">
+                                <b t-out="m.role == 'ai' and 'AI' or cand.name"/>: <t t-out="m.content"/>
+                            </div>
+                        </details>
+                    </section>
+
+                    <!-- ===== Câu hỏi + chấm điểm theo từng tiêu chí ===== -->
+                    <section class="card">
+                        <div class="h2row">
+                            <h2>Câu hỏi &amp; chấm điểm</h2>
+                            <button t-if="not readonly" class="btn small ghost" id="btn-regen" type="button"
+                                    t-att-title="ai_ready and 'AI soạn lại câu hỏi từ CV' or 'Chưa bật AI — dùng bộ câu hỏi mặc định'">
+                                ↻ Sinh lại câu hỏi
+                            </button>
+                        </div>
+                        <p class="hint" t-if="cand.ai_q_note"><t t-out="cand.ai_q_note"/></p>
+                        <p class="hint" t-if="cand.ai_q_state == 'pending'">Đang chờ AI chuẩn bị câu hỏi… có thể bấm "Sinh lại câu hỏi" để chạy ngay.</p>
+
+                        <t t-foreach="crit_questions" t-as="cq">
+                            <t t-set="s" t-value="cq[0]"/>
+                            <t t-set="qs" t-value="cq[1]"/>
+                            <div class="crit" t-att-data-score-id="s.id" t-att-data-weight="s.weight"
+                                 t-att-data-crit-id="s.criterion_id.id">
+                                <div class="crit-h">
+                                    <div>
+                                        <div class="crit-name"><t t-out="s.criterion_id.name"/></div>
+                                        <div class="hint" t-if="s.criterion_id.description"><t t-out="s.criterion_id.description"/></div>
+                                    </div>
+                                    <span class="w"><t t-out="int(s.weight)"/>%</span>
+                                </div>
+
+                                <div class="qs">
+                                    <div t-foreach="qs" t-as="q" class="q" t-att-data-q-id="q.id">
+                                        <div class="q-top">
+                                            <span t-attf-class="src src-#{q.source}"><t t-out="src_label.get(q.source)"/></span>
+                                            <label class="skip"><input type="checkbox" class="q-skip" t-att-checked="q.skipped and 'checked' or None"/> Bỏ qua</label>
+                                        </div>
+                                        <textarea class="q-text" rows="2"><t t-out="q.name"/></textarea>
+                                        <div class="why" t-if="q.rationale">Căn cứ: <t t-out="q.rationale"/></div>
+                                        <textarea class="q-note" rows="2" placeholder="Ghi chú câu trả lời…"><t t-out="q.answer_note or ''"/></textarea>
+                                    </div>
+                                </div>
+                                <button t-if="not readonly" class="btn small link add-q" type="button">+ Thêm câu hỏi</button>
+
+                                <div class="rate">
+                                    <t t-foreach="['1','2','3','4','5']" t-as="r">
+                                        <button type="button" t-attf-class="r #{s.rating == r and 'on' or ''}" t-att-data-r="r"
+                                                t-att-data-desc="s.criterion_id['desc_' + r] or ''"><t t-out="r"/></button>
+                                    </t>
+                                </div>
+                                <div class="rate-desc"><t t-out="s.rating_desc or ''"/></div>
+                                <textarea class="s-note" rows="2" placeholder="Nhận xét cho tiêu chí này…"><t t-out="s.note or ''"/></textarea>
+                            </div>
+                        </t>
+
+                        <div class="crit" t-if="other_q" data-crit-id="0">
+                            <div class="crit-name">Câu hỏi khác</div>
+                            <div class="qs">
+                                <div t-foreach="other_q" t-as="q" class="q" t-att-data-q-id="q.id">
+                                    <div class="q-top">
+                                        <span t-attf-class="src src-#{q.source}"><t t-out="src_label.get(q.source)"/></span>
+                                        <label class="skip"><input type="checkbox" class="q-skip" t-att-checked="q.skipped and 'checked' or None"/> Bỏ qua</label>
+                                    </div>
+                                    <textarea class="q-text" rows="2"><t t-out="q.name"/></textarea>
+                                    <textarea class="q-note" rows="2" placeholder="Ghi chú câu trả lời…"><t t-out="q.answer_note or ''"/></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <h2>Ghi chú chung</h2>
+                        <textarea id="notes" rows="4" placeholder="Ấn tượng chung, điểm cần lưu ý…"><t t-out="iv.notes or ''"/></textarea>
+                    </section>
+
+                    <!-- ===== AI nhận xét ===== -->
+                    <section class="card ai" id="ai-card">
+                        <div class="h2row">
+                            <h2>AI nhận xét <span class="tag">chỉ tham khảo</span></h2>
+                            <button t-if="not readonly and ai_ready" class="btn small" id="btn-ai" type="button">Chạy AI nhận xét</button>
+                        </div>
+                        <p class="hint" t-if="not ai_ready">Chưa bật AI. Quản lý nhân sự bật ở Tuyển dụng › Cấu hình › Cấu hình tuyển dụng.</p>
+                        <div id="ai-body" t-att-data-ai="ai_json"/>
+                    </section>
+                </main>
+
+                <!-- ===== Thanh dưới: điểm tổng + lưu + kết luận ===== -->
+                <footer class="bar">
+                    <div class="ov">
+                        <div class="ov-num"><span id="ov">0.00</span><small>/5</small></div>
+                        <div class="ov-sub"><span id="ovp">0</span>% · <span id="save-st">Tự động lưu</span></div>
+                    </div>
+                    <button t-if="not readonly" class="btn primary" id="btn-decide" type="button">Kết luận</button>
+                </footer>
+
+                <!-- ===== Hộp kết luận ===== -->
+                <div class="modal" id="decide-modal" hidden="hidden">
+                    <div class="sheet">
+                        <h2>Kết luận phỏng vấn</h2>
+                        <div class="seg">
+                            <label><input type="radio" name="decision" value="pass"/> <span>Đậu</span></label>
+                            <label><input type="radio" name="decision" value="fail"/> <span>Trượt</span></label>
+                        </div>
+                        <div id="reason-wrap" hidden="hidden">
+                            <label class="f">Lý do trượt <span class="req">*</span></label>
+                            <select id="reason">
+                                <option value="">— Chọn lý do —</option>
+                                <option t-foreach="reasons" t-as="r" t-att-value="r.id"><t t-out="r.name"/></option>
+                            </select>
+                        </div>
+                        <label class="f">Ghi chú</label>
+                        <textarea id="decision-note" rows="3"/>
+                        <div class="err" id="decide-err"/>
+                        <div class="sheet-actions">
+                            <button class="btn ghost" id="decide-cancel" type="button">Huỷ</button>
+                            <button class="btn primary" id="decide-ok" type="button">Xác nhận</button>
+                        </div>
+                    </div>
+                </div>
+
+                <script src="/sapiones_ats/static/src/interview_page.js"/>
+            </body>
+        </html>
+    </template>
+</odoo>

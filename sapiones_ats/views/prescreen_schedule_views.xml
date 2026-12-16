@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_prescreen_schedule_wizard" model="ir.ui.view">
+        <field name="name">sapiones.ai.prescreen.schedule.wizard.form</field>
+        <field name="model">sapiones.ai.prescreen.schedule.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Ứng viên nhận email mời kèm giờ hẹn, lời dặn chuẩn bị và được nhắc trước 1 ngày, 1 giờ.
+                    Ngoài khung giờ, buổi phỏng vấn bị khoá cả trên web lẫn app.</p>
+                <group>
+                    <field name="candidate_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="window_start"/>
+                    <field name="hours"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Hẹn và gửi email" class="btn-primary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_candidate_form_prescreen_schedule" model="ir.ui.view">
+        <field name="name">sapiones.candidate.form.prescreen.schedule</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_form_prescreen"/>
+        <field name="arch" type="xml">
+            <button name="action_send_prescreen" position="before">
+                <button name="action_schedule_prescreen" type="object" string="Hẹn phỏng vấn AI" icon="fa-calendar"
+                        class="btn-primary"
+                        invisible="ats_status not in ('hr_review', 'wait_schedule', 'interview_scheduled') or prescreen_state in ('sent', 'in_progress', 'done')"/>
+            </button>
+            <field name="prescreen_state" position="after">
+                <span class="text-muted" invisible="not prescreen_window_start">
+                    · Hẹn <field name="prescreen_window_start" class="oe_inline"/> → <field name="prescreen_window_end" class="oe_inline"/>
+                </span>
+                <span class="text-muted" invisible="not prescreen_channel">· Kênh <field name="prescreen_channel" class="oe_inline"/></span>
+                <div class="alert alert-warning mt-2 mb-0" role="alert" invisible="prescreen_reschedule_state != 'pending'">
+                    <strong>Ứng viên xin hẹn lại phỏng vấn AI.</strong>
+                    <field name="prescreen_reschedule_note" class="oe_inline" invisible="not prescreen_reschedule_note"/>
+                    <field name="prescreen_slot_ids" nolabel="1">
+                        <list create="0" delete="0" edit="0">
+                            <field name="start" string="Từ"/>
+                            <field name="end" string="Đến"/>
+                            <field name="state" column_invisible="1"/>
+                            <button name="action_approve" type="object" string="Duyệt khung này" icon="fa-check"
+                                    class="btn-primary" invisible="state != 'proposed'"/>
+                        </list>
+                    </field>
+                    <button name="action_decline_reschedule" type="object" string="Từ chối" class="btn-link"/>
+                </div>
+            </field>
+        </field>
+    </record>
+
+    <record id="ir_cron_prescreen_remind" model="ir.cron">
+        <field name="name">Tuyển dụng: nhắc lịch phỏng vấn AI</field>
+        <field name="model_id" ref="model_sapiones_ai_prescreen"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_remind()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
+
+    <record id="mail_template_ai_prescreen_scheduled" model="mail.template">
+        <field name="name">Tuyển dụng: Hẹn phỏng vấn sơ bộ với AI</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="subject">[{{ object.company_id.name }}] Lịch phỏng vấn sơ bộ vị trí {{ object.job_title or '' }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.name or ''"/>,</p>
+    <p>Hồ sơ ứng tuyển vị trí <b><t t-out="object.job_title or ''"/></b> của bạn đã qua vòng sàng lọc.</p>
+    <p>Bước tiếp theo là <b>phỏng vấn sơ bộ bằng tin nhắn</b> với trợ lý tuyển dụng AI, mở <b><t t-out="ctx.get('when') or ''"/></b>.
+       Bạn làm trên điện thoại, bằng app Sapiones (mục "Tôi là ứng viên", đăng nhập bằng email này) hoặc bằng nút bên dưới.</p>
+    <p style="background:#f3f7f5;padding:10px 14px;border-radius:8px"><t t-out="ctx.get('prep_note') or ''"/></p>
+    <p style="margin:18px 0">
+        <a t-att-href="ctx.get('prescreen_url')" style="background:#0F6E56;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Mở trang phỏng vấn</a>
+    </p>
+    <p style="color:#6b7c76;font-size:12px">Ngoài khung giờ trên, trang phỏng vấn sẽ khoá. Link chỉ dùng cho riêng bạn, không chuyển tiếp email này.</p>
+    <p>Trân trọng,<br/>Bộ phận Nhân sự, <t t-out="object.company_id.name or ''"/></p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ai_prescreen_reminder" model="mail.template">
+        <field name="name">Tuyển dụng: Nhắc phỏng vấn sơ bộ với AI</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="subject">[{{ object.company_id.name }}] Nhắc lịch phỏng vấn sơ bộ: {{ ctx.get('when') or '' }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.name or ''"/>,</p>
+    <p t-if="ctx.get('soon')">Còn khoảng 1 giờ nữa là đến giờ phỏng vấn sơ bộ vị trí <b><t t-out="object.job_title or ''"/></b>.</p>
+    <p t-else="">Bạn sắp có lịch phỏng vấn sơ bộ vị trí <b><t t-out="object.job_title or ''"/></b>.</p>
+    <p>Khung giờ: <b><t t-out="ctx.get('when') or ''"/></b>. Nên ở nơi yên tĩnh, mạng ổn định.</p>
+    <p style="margin:18px 0">
+        <a t-att-href="ctx.get('prescreen_url')" style="background:#0F6E56;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Mở trang phỏng vấn</a>
+    </p>
+    <p>Trân trọng,<br/>Bộ phận Nhân sự, <t t-out="object.company_id.name or ''"/></p>
+</div>
+        </field>
+    </record>
+
+    <record id="view_prescreen_decline_wizard" model="ir.ui.view">
+        <field name="name">sapiones.ai.prescreen.decline.wizard.form</field>
+        <field name="model">sapiones.ai.prescreen.decline.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="reason" placeholder="Ví dụ: vị trí đã đủ người; vui lòng làm trong khung đã hẹn"/></group>
+                <field name="prescreen_id" invisible="1"/>
+                <footer>
+                    <button name="action_confirm" type="object" string="Từ chối" class="btn-primary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_interview_form_cand_response" model="ir.ui.view">
+        <field name="name">sapiones.interview.form.cand.response</field>
+        <field name="model">sapiones.interview</field>
+        <field name="inherit_id" ref="sapiones_ats.view_interview_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location'][1]" position="after">
+                <field name="map_url" widget="url"/>
+                <field name="cand_response" widget="badge"
+                       decoration-success="cand_response == 'confirmed'" decoration-warning="cand_response == 'change_requested'"/>
+                <field name="cand_proposed_text" invisible="cand_response != 'change_requested' or not cand_proposed_text"/>
+                <field name="cand_response_note" invisible="cand_response != 'change_requested' or not cand_response_note"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_interview_list_cand_response" model="ir.ui.view">
+        <field name="name">sapiones.interview.list.cand.response</field>
+        <field name="model">sapiones.interview</field>
+        <field name="inherit_id" ref="sapiones_ats.view_interview_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="cand_response" widget="badge" optional="show"
+                       decoration-success="cand_response == 'confirmed'" decoration-warning="cand_response == 'change_requested'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

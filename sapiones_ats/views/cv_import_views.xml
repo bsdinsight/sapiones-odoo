@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===== kênh ứng tuyển cho hồ sơ nhập ===== -->
+    <data noupdate="1">
+        <record id="channel_import_email" model="sapiones.apply.channel">
+            <field name="sequence">100</field><field name="name">Nhập từ hộp thư tuyển dụng</field>
+            <field name="code">import_email</field><field name="source">import</field>
+        </record>
+        <record id="channel_import_upload" model="sapiones.apply.channel">
+            <field name="sequence">101</field><field name="name">Nhập từ tệp CV tải lên</field>
+            <field name="code">import_upload</field><field name="source">import</field>
+        </record>
+        <record id="channel_import_excel" model="sapiones.apply.channel">
+            <field name="sequence">102</field><field name="name">Nhập từ Excel</field>
+            <field name="code">import_excel</field><field name="source">import</field>
+        </record>
+    </data>
+
+    <!-- ===== cron ===== -->
+    <record id="ir_cron_import_consent" model="ir.cron">
+        <field name="name">Tuyển dụng: nhắc / hết hạn đồng ý hồ sơ nhập</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_import_consent()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+    </record>
+    <record id="ir_cron_cv_import_cleanup" model="ir.cron">
+        <field name="name">Tuyển dụng: xoá CV dòng nhập bỏ qua / lỗi sau 7 ngày</field>
+        <field name="model_id" ref="model_sapiones_cv_import_batch"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_cleanup()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+
+    <!-- ===== email xin đồng ý ===== -->
+    <record id="mail_template_import_consent" model="mail.template">
+        <field name="name">Tuyển dụng: Xin đồng ý xử lý dữ liệu (hồ sơ nhập từ nguồn ngoài)</field>
+        <field name="model_id" ref="sapiones_recruitment_vn.model_sapiones_candidate"/>
+        <field name="subject">[{{ object.company_id.name }}] {{ ctx.get('reminder') and 'Nhắc: ' or '' }}Xin bạn đồng ý để chúng tôi xem hồ sơ {{ object.job_title or '' }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html" type="html">
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2d27;line-height:1.55">
+    <p>Chào <t t-out="object.name or ''"/>,</p>
+    <p><t t-out="object.company_id.name or ''"/> đã nhận hồ sơ của bạn
+        <t t-if="object.transfer_party">do <t t-out="object.transfer_party"/> chuyển tới</t>
+        <t t-else="">gửi tới bộ phận tuyển dụng</t>
+        <t t-if="object.job_title"> cho vị trí <b><t t-out="object.job_title"/></b></t>.</p>
+    <p>Theo quy định về bảo vệ dữ liệu cá nhân, chúng tôi cần bạn đồng ý trước khi xem xét hồ sơ.
+        Nếu không đồng ý hoặc không trả lời trước hạn, hồ sơ của bạn sẽ bị xoá.</p>
+    <p><a t-att-href="ctx.get('consent_url')" style="background:#1d7a5f;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Xem và trả lời</a></p>
+</div>
+        </field>
+    </record>
+
+    <!-- ===== lô nhập ===== -->
+    <record id="view_cv_import_batch_list" model="ir.ui.view">
+        <field name="name">sapiones.cv.import.batch.list</field>
+        <field name="model">sapiones.cv.import.batch</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/><field name="source"/><field name="create_uid" string="Người nhập"/>
+                <field name="create_date" string="Lúc"/><field name="count_ready"/><field name="count_duplicate"/>
+                <field name="count_error"/><field name="count_imported"/><field name="inbox_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cv_import_batch_form" model="ir.ui.view">
+        <field name="name">sapiones.cv.import.batch.form</field>
+        <field name="model">sapiones.cv.import.batch</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_import" type="object" string="Nhập các dòng sẵn sàng" class="btn-primary"
+                            invisible="count_ready == 0 and count_duplicate == 0"
+                            confirm="Nhập các dòng Sẵn sàng (và dòng nghi trùng theo cách xử lý đã chọn). Ứng viên sẽ nhận email xin đồng ý xử lý dữ liệu. Tiếp tục?"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group><field name="source" readonly="1"/><field name="requisition_id"/></group>
+                        <group>
+                            <field name="count_ready"/><field name="count_duplicate"/>
+                            <field name="count_error"/><field name="count_imported"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        Máy lấy họ tên, email, SĐT bằng đọc chữ trong CV ngay trên máy chủ, không gửi CV cho AI.
+                        Nhập xong, mỗi ứng viên nhận email xin đồng ý xử lý dữ liệu; chưa đồng ý thì hồ sơ chỉ dùng để xin đồng ý.
+                    </div>
+                    <field name="note" invisible="not note" readonly="1"/>
+                    <field name="line_ids">
+                        <list editable="bottom" create="0"
+                              decoration-success="state == 'imported'" decoration-warning="state == 'duplicate'"
+                              decoration-danger="state == 'error'" decoration-muted="state == 'skipped'">
+                            <field name="state" widget="badge" readonly="1"/>
+                            <field name="filename" readonly="1"/>
+                            <field name="cv" filename="filename" widget="binary" readonly="1" string="Xem CV"/>
+                            <field name="name" readonly="state in ('imported', 'skipped')"/>
+                            <field name="email" readonly="state in ('imported', 'skipped')"/>
+                            <field name="phone" readonly="state in ('imported', 'skipped')"/>
+                            <field name="requisition_id" readonly="state in ('imported', 'skipped')"/>
+                            <field name="transfer_party" optional="show" readonly="state in ('imported', 'skipped')"/>
+                            <field name="transfer_agreement" optional="show" readonly="state in ('imported', 'skipped')"/>
+                            <field name="dup_candidate_id" readonly="1" optional="show"/>
+                            <field name="dup_action" invisible="state != 'duplicate'"/>
+                            <field name="message" readonly="1"/>
+                            <field name="origin" optional="hide" readonly="1"/>
+                            <field name="candidate_id" readonly="1" optional="show"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cv_import_batch" model="ir.actions.act_window">
+        <field name="name">Lô nhập hồ sơ</field>
+        <field name="res_model">sapiones.cv.import.batch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_cv_import_wizard" model="ir.ui.view">
+        <field name="name">sapiones.cv.import.wizard.form</field>
+        <field name="model">sapiones.cv.import.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Kéo thả nhiều CV (PDF, DOCX, JPG, PNG), tệp zip chứa CV, hoặc tệp Excel theo mẫu
+                    (kèm zip CV nếu có). Tối đa 200 tệp, mỗi tệp 10 MB. Bạn sẽ xem trước và sửa trước khi nhập.</p>
+                <group>
+                    <field name="attachment_ids" widget="many2many_binary" string="Tệp"/>
+                    <field name="requisition_id"/>
+                    <field name="transfer_party"/>
+                    <field name="transfer_agreement" invisible="not transfer_party"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Đọc tệp và xem trước" class="btn-primary"/>
+                    <button name="action_template" type="object" string="Tải mẫu Excel" class="btn-secondary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cv_import_wizard" model="ir.actions.act_window">
+        <field name="name">Nhập hồ sơ hàng loạt</field>
+        <field name="res_model">sapiones.cv.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_import_consent_wizard" model="ir.ui.view">
+        <field name="name">sapiones.import.consent.wizard.form</field>
+        <field name="model">sapiones.import.consent.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Đồng ý phải kiểm chứng được (in, sao chép được): đính kèm giấy có chữ ký,
+                    email trả lời của ứng viên, hoặc tệp ghi âm. Đồng ý cho AI đọc CV chỉ có khi ứng viên tự bấm trên trang.</p>
+                <group>
+                    <field name="candidate_id" readonly="1"/>
+                    <field name="method"/>
+                    <field name="evidence" filename="evidence_name"/>
+                    <field name="evidence_name" invisible="1"/>
+                    <field name="keep"/>
+                    <field name="note"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Ghi nhận" class="btn-primary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ===== hồ sơ ứng viên: trạng thái đồng ý ===== -->
+    <record id="view_candidate_form_import_consent" model="ir.ui.view">
+        <field name="name">sapiones.candidate.form.import.consent</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_candidate_form"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <!-- Chờ đồng ý (Luật 91/2025 Đ11.1): chỉ hiện tên, liên hệ, nguồn, hạn; ẩn CV, tệp, điểm; không xét tuyển được -->
+            <xpath expr="//header" position="attributes">
+                <attribute name="invisible">import_consent_state == 'pending'</attribute>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="attributes">
+                <attribute name="invisible">import_consent_state == 'pending'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='cv']/.." position="attributes">
+                <attribute name="invisible">import_consent_state == 'pending'</attribute>
+            </xpath>
+            <xpath expr="//notebook" position="attributes">
+                <attribute name="invisible">import_consent_state == 'pending'</attribute>
+            </xpath>
+            <field name="vn_id_card" position="attributes">
+                <attribute name="invisible">import_consent_state == 'pending'</attribute>
+            </field>
+            <field name="expected_salary" position="attributes">
+                <attribute name="invisible">import_consent_state == 'pending'</attribute>
+            </field>
+            <field name="proposed_salary" position="attributes">
+                <attribute name="invisible">import_consent_state == 'pending'</attribute>
+            </field>
+            <field name="priority" position="attributes">
+                <attribute name="invisible">import_consent_state == 'pending'</attribute>
+            </field>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" invisible="import_consent_state != 'pending'">
+                    <strong>Chờ ứng viên đồng ý xử lý dữ liệu.</strong> Hồ sơ nhập từ nguồn ngoài chỉ dùng để xin đồng ý:
+                    chưa xem được CV, chưa xét tuyển được. Hạn: <field name="import_consent_deadline" class="oe_inline" readonly="1"/>
+                    <div class="mt-2">
+                        <button name="action_resend_import_consent" type="object" string="Gửi lại xin đồng ý"
+                                class="btn btn-secondary btn-sm me-2" groups="hr.group_hr_user"/>
+                        <button name="action_record_consent" type="object" string="Ghi nhận đồng ý (kèm bằng chứng)"
+                                class="btn btn-primary btn-sm" groups="hr.group_hr_user"/>
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <group string="Nguồn nhập và đồng ý" invisible="not import_consent_state">
+                    <group>
+                        <field name="import_consent_state"/>
+                        <field name="cv_import_batch_id"/>
+                        <field name="transfer_party" invisible="not transfer_party"/>
+                    </group>
+                    <group>
+                        <field name="consent_method" invisible="not consent_method"/>
+                        <field name="consent_keep" invisible="import_consent_state != 'given'"/>
+                        <field name="consent_evidence_id" invisible="not consent_evidence_id"/>
+                        <field name="consent_recorded_by" invisible="not consent_recorded_by"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_candidate_search_import_consent" model="ir.ui.view">
+        <field name="name">sapiones.candidate.search.import.consent</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_candidate_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="import_pending" string="Chờ đồng ý (hồ sơ nhập)" domain="[('import_consent_state', '=', 'pending')]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_requisition_form_intake_code" model="ir.ui.view">
+        <field name="name">sapiones.requisition.form.intake.code</field>
+        <field name="model">sapiones.recruitment.requisition</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_requisition_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_title')]" position="inside">
+                <div class="text-muted" invisible="not intake_code">Mã nhận hồ sơ: <field name="intake_code" class="oe_inline"/></div>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="menu_cv_import" name="Nhập hồ sơ hàng loạt" parent="sapiones_recruitment_vn.menu_candidate"
+              action="action_cv_import_wizard" sequence="10" groups="hr.group_hr_user"/>
+    <menuitem id="menu_cv_import_batch" name="Lô nhập hồ sơ" parent="sapiones_recruitment_vn.menu_candidate"
+              action="action_cv_import_batch" sequence="20" groups="hr.group_hr_user"/>
+    <record id="ir_cron_cv_inbox_spam" model="ir.cron">
+        <field name="name">Tuyển dụng: xoá email rác ở hộp thư CV sau 7 ngày</field>
+        <field name="model_id" ref="model_sapiones_cv_inbox"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_cleanup_spam()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+
+    <record id="view_cv_inbox_list" model="ir.ui.view">
+        <field name="name">sapiones.cv.inbox.list</field>
+        <field name="model">sapiones.cv.inbox</field>
+        <field name="arch" type="xml">
+            <list><field name="name"/><field name="server_id"/><field name="requisition_id"/><field name="auto_import"/></list>
+        </field>
+    </record>
+    <record id="view_cv_inbox_form" model="ir.ui.view">
+        <field name="name">sapiones.cv.inbox.form</field>
+        <field name="model">sapiones.cv.inbox</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_batches" type="object" class="oe_stat_button" icon="fa-inbox">
+                            <field name="batch_count" widget="statinfo" string="Lô"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" placeholder="Ví dụ: tuyendung@congty.vn"/></h1></div>
+                    <group>
+                        <field name="server_id"/>
+                        <field name="requisition_id"/>
+                        <field name="auto_import"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        Mỗi CV đính kèm (PDF, DOCX, JPG, PNG, ZIP) thành một dòng trong lô "Hộp thư ngày D".
+                        Gắn tin tuyển theo: địa chỉ tuyendung+YC-xxxx@…, mã [YC-xxxx] ở tiêu đề, hoặc tiêu đề trùng tên đúng một tin đang mở.
+                        Bỏ qua thư tự trả lời, thư báo lỗi; tối đa 20 hồ sơ/người gửi/ngày.
+                    </div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_cv_inbox" model="ir.actions.act_window">
+        <field name="name">Hộp thư nhận CV</field>
+        <field name="res_model">sapiones.cv.inbox</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_cv_inbox" name="Hộp thư nhận CV" parent="sapiones_recruitment_vn.menu_candidate"
+              action="action_cv_inbox" sequence="30" groups="hr.group_hr_manager"/>
+</odoo>

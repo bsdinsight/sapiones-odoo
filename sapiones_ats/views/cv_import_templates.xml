@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="import_consent_page" name="Sapiones ATS - xin đồng ý xử lý dữ liệu (hồ sơ nhập)">
+        <t t-call="sapiones_ats.apply_layout">
+            <div class="top">
+                <div class="co"><t t-out="company.name"/></div>
+                <h1>Đồng ý xử lý dữ liệu cá nhân</h1>
+                <div class="meta" t-if="cand and cand.job_title"><t t-out="cand.job_title"/></div>
+            </div>
+            <div class="wrap">
+                <div class="card done" t-if="state == 'invalid'">
+                    <p>Link không hợp lệ hoặc đã hết hạn.</p>
+                </div>
+                <div class="card done" t-elif="state == 'given'">
+                    <h2 style="font-size:20px">Cảm ơn bạn</h2>
+                    <p>Bạn đã đồng ý. Bộ phận tuyển dụng của <t t-out="company.name"/> sẽ xem hồ sơ và liên hệ với bạn.</p>
+                </div>
+                <div class="card done" t-elif="state in ('refused', 'expired')">
+                    <p>Hồ sơ của bạn đã được xoá khỏi hệ thống tuyển dụng của <t t-out="company.name"/>.</p>
+                </div>
+                <t t-else="">
+                    <div class="card">
+                        <p><t t-out="company.name"/> đã nhận hồ sơ của bạn
+                            <t t-if="cand.transfer_party">do <b><t t-out="cand.transfer_party"/></b> chuyển tới</t>
+                            <t t-else="">gửi tới bộ phận tuyển dụng</t>
+                            <t t-if="cand.job_title"> cho vị trí <b><t t-out="cand.job_title"/></b></t>.
+                            Theo quy định về bảo vệ dữ liệu cá nhân, công ty cần bạn đồng ý trước khi xem xét hồ sơ.
+                            Nếu bạn không đồng ý hoặc không trả lời trước
+                            <b><t t-out="cand.import_consent_deadline and request.env.user._ats_fmt(cand.import_consent_deadline) or ''"/></b>,
+                            hồ sơ sẽ bị xoá.</p>
+                        <div class="consent" t-if="consent"><t t-out="consent.body"/></div>
+                    </div>
+                    <form t-attf-action="/dong-y/#{token}/gui" method="post" class="card">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <p class="err" t-if="error" style="color:#c0392b"><t t-out="error"/></p>
+                        <label style="display:block;margin:8px 0"><input type="checkbox" name="purpose_job" value="1"/>
+                            Tôi đồng ý để <t t-out="company.name"/> xử lý hồ sơ của tôi cho vị trí
+                            <b><t t-out="cand.job_title or 'đang tuyển'"/></b>.</label>
+                        <label style="display:block;margin:8px 0"><input type="checkbox" name="purpose_keep" value="1"/>
+                            (Không bắt buộc) Giữ hồ sơ trong <t t-out="keep_days"/> ngày để xét các vị trí khác.
+                            Nếu không chọn, hồ sơ bị xoá khi không trúng tuyển.</label>
+                        <label style="display:block;margin:8px 0" t-if="consent and consent.ai_body"><input type="checkbox" name="purpose_ai" value="1"/>
+                            (Không bắt buộc) <t t-out="consent.ai_body"/></label>
+                        <button type="submit" class="btn" name="action" value="give">Đồng ý</button>
+                        <button type="submit" class="btn" name="action" value="refuse"
+                                style="background:#fff;color:#c0392b;border:1px solid #e7b7b1;margin-top:10px">Không đồng ý, xoá hồ sơ của tôi</button>
+                    </form>
+                </t>
+            </div>
+        </t>
+    </template>
+</odoo>

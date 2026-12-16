@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Địa chỉ VN 2 cấp (Tỉnh/TP → Phường/Xã) — cùng bố cục với bsd_vn_address / Agrione. -->
+
+    <!-- ===== Cửa hàng ===== -->
+    <record id="view_store_form_vn_address" model="ir.ui.view">
+        <field name="name">sapiones.store.form.vn.address</field>
+        <field name="model">sapiones.store</field>
+        <field name="inherit_id" ref="sapiones_ats.view_store_form"/>
+        <field name="arch" type="xml">
+            <field name="address" position="replace">
+                <label for="street" string="Địa chỉ"/>
+                <div class="o_address_format">
+                    <field name="country_id" placeholder="Quốc gia" options="{'no_create': True}" invisible="1"/>
+                    <field name="state_id" placeholder="Tỉnh / Thành phố" options="{'no_create': True}"
+                          />
+                    <field name="vn_ward_id" placeholder="Phường / Xã" options="{'no_create': True}"/>
+                    <field name="street" placeholder="Số nhà, tên đường..."/>
+                </div>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_store_list_vn_address" model="ir.ui.view">
+        <field name="name">sapiones.store.list.vn.address</field>
+        <field name="model">sapiones.store</field>
+        <field name="inherit_id" ref="sapiones_ats.view_store_list"/>
+        <field name="arch" type="xml">
+            <field name="address" position="before">
+                <field name="state_id" optional="show"/>
+                <field name="vn_ward_id" optional="show"/>
+            </field>
+            <field name="address" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_store_search_vn_address" model="ir.ui.view">
+        <field name="name">sapiones.store.search.vn.address</field>
+        <field name="model">sapiones.store</field>
+        <field name="inherit_id" ref="sapiones_ats.view_store_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="state_id"/>
+                <field name="vn_ward_id"/>
+                <filter name="g_state" string="Tỉnh / Thành phố" context="{'group_by': 'state_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===== Ứng viên: nơi ở hiện tại ===== -->
+    <record id="view_candidate_form_vn_address" model="ir.ui.view">
+        <field name="name">sapiones.candidate.form.vn.address</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_candidate_form"/>
+        <field name="arch" type="xml">
+            <field name="phone" position="after">
+                <label for="home_state_id" string="Nơi ở hiện tại"/>
+                <div class="o_address_format">
+                    <field name="home_state_id" placeholder="Tỉnh / Thành phố" options="{'no_create': True}"
+                          />
+                    <field name="home_ward_id" placeholder="Phường / Xã" options="{'no_create': True}"/>
+                </div>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_candidate_search_vn_address" model="ir.ui.view">
+        <field name="name">sapiones.candidate.search.vn.address</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_search_ats"/>
+        <field name="arch" type="xml">
+            <filter name="g_channel" position="after">
+                <filter name="g_home_state" string="Nơi ở (Tỉnh / TP)" context="{'group_by': 'home_state_id'}"/>
+            </filter>
+            <xpath expr="//searchpanel/field[@name='source_channel_id']" position="after">
+                <field name="home_state_id" string="Nơi ở (Tỉnh / TP)" icon="fa-map-marker" select="multi" enable_counters="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===== Cấu hình ===== -->
+    <record id="view_ats_config_form_vn_address" model="ir.ui.view">
+        <field name="name">sapiones.ats.config.form.vn.address</field>
+        <field name="model">sapiones.ats.config</field>
+        <field name="inherit_id" ref="sapiones_ats.view_ats_config_form_c"/>
+        <field name="arch" type="xml">
+            <field name="offer_valid_days" position="before">
+                <field name="apply_ask_address" widget="radio"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_recruitment_root"
+        name="Tuyển dụng"
+        sequence="76"
+        groups="hr.group_hr_user"/>
+
+    <menuitem id="menu_candidate"
+        name="Ứng viên"
+        parent="menu_recruitment_root"
+        action="action_candidate"
+        sequence="10"/>
+
+    <menuitem id="menu_requisition"
+        name="Yêu cầu tuyển dụng"
+        parent="menu_recruitment_root"
+        action="action_requisition"
+        sequence="20"/>
+
+    <menuitem id="menu_recruitment_config"
+        name="Cấu hình"
+        parent="menu_recruitment_root"
+        sequence="90"
+        groups="hr.group_hr_manager"/>
+
+    <menuitem id="menu_recruitment_stage"
+        name="Giai đoạn"
+        parent="menu_recruitment_config"
+        action="action_stage"
+        sequence="10"/>
+</odoo>

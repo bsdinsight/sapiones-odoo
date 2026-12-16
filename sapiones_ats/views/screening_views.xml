@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_screening_set_list" model="ir.ui.view">
+        <field name="name">sapiones.screening.set.list</field>
+        <field name="model">sapiones.screening.set</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="version"/>
+                <field name="pass_threshold"/>
+                <field name="max_score"/>
+                <field name="candidate_count"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'"
+                       decoration-muted="state == 'archived'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_screening_set_form" model="ir.ui.view">
+        <field name="name">sapiones.screening.set.form</field>
+        <field name="model">sapiones.screening.set</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_activate" type="object" string="Đưa vào dùng" class="btn-primary"
+                            invisible="state != 'draft'"
+                            confirm="Bộ câu hỏi đang dùng hiện tại sẽ chuyển sang 'Đã thay thế'. Tiếp tục?"/>
+                    <button name="action_new_version" type="object" string="Tạo phiên bản mới"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,archived"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_candidates" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="candidate_count" widget="statinfo" string="Hồ sơ đã trả lời"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="state == 'draft'">
+                        Bộ câu hỏi đã đưa vào dùng nên <b>khoá sửa câu hỏi</b> — giữ đúng nội dung mà ứng viên đã trả lời.
+                        Muốn đổi, bấm <b>Tạo phiên bản mới</b>; mỗi hồ sơ luôn ghi lại phiên bản nó đã trả lời.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Tên bộ câu hỏi"/></h1>
+                        <span class="text-muted">Phiên bản <field name="version" class="oe_inline"/></span>
+                        <span class="text-muted" invisible="not parent_id"> · tạo từ <field name="parent_id" class="oe_inline"/></span>
+                    </div>
+                    <group>
+                        <group string="Quy tắc chấm">
+                            <field name="pass_threshold"/>
+                            <field name="review_band"/>
+                            <field name="max_score"/>
+                        </group>
+                        <group string="Email từ chối">
+                            <field name="rejection_delay_hours"/>
+                        </group>
+                    </group>
+                    <field name="question_ids" readonly="state != 'draft'">
+                        <list>
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="qtype"/>
+                            <field name="required"/>
+                            <field name="is_knockout" string="Có câu loại"/>
+                        </list>
+                        <form>
+                            <group>
+                                <field name="name"/>
+                                <field name="help_text"/>
+                                <field name="qtype"/>
+                                <field name="required"/>
+                            </group>
+                            <field name="option_ids" invisible="qtype != 'choice'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="score"/>
+                                    <field name="knockout"/>
+                                </list>
+                            </field>
+                        </form>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_screening_set" model="ir.actions.act_window">
+        <field name="name">Bộ câu hỏi sàng lọc</field>
+        <field name="res_model">sapiones.screening.set</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_apply_channel_list" model="ir.ui.view">
+        <field name="name">sapiones.apply.channel.list</field>
+        <field name="model">sapiones.apply.channel</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="source"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_apply_channel" model="ir.actions.act_window">
+        <field name="name">Kênh ứng tuyển</field>
+        <field name="res_model">sapiones.apply.channel</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="view_reject_reason_list" model="ir.ui.view">
+        <field name="name">sapiones.reject.reason.list</field>
+        <field name="model">sapiones.reject.reason</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="stage"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_reject_reason" model="ir.actions.act_window">
+        <field name="name">Lý do loại</field>
+        <field name="res_model">sapiones.reject.reason</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+</odoo>

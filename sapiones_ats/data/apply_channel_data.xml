@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="channel_facebook" model="sapiones.apply.channel">
+            <field name="sequence">10</field><field name="name">Facebook</field>
+            <field name="code">facebook</field><field name="source">social</field>
+        </record>
+        <record id="channel_zalo" model="sapiones.apply.channel">
+            <field name="sequence">20</field><field name="name">Zalo</field>
+            <field name="code">zalo</field><field name="source">social</field>
+        </record>
+        <record id="channel_topcv" model="sapiones.apply.channel">
+            <field name="sequence">30</field><field name="name">TopCV</field>
+            <field name="code">topcv</field><field name="source">jobboard</field>
+        </record>
+        <record id="channel_vnw" model="sapiones.apply.channel">
+            <field name="sequence">40</field><field name="name">VietnamWorks</field>
+            <field name="code">vietnamworks</field><field name="source">jobboard</field>
+        </record>
+        <record id="channel_website" model="sapiones.apply.channel">
+            <field name="sequence">50</field><field name="name">Website công ty</field>
+            <field name="code">website</field><field name="source">website</field>
+        </record>
+        <record id="channel_qr" model="sapiones.apply.channel">
+            <field name="sequence">60</field><field name="name">QR tại cửa hàng / poster</field>
+            <field name="code">qr</field><field name="source">other</field>
+        </record>
+        <record id="channel_referral" model="sapiones.apply.channel">
+            <field name="sequence">70</field><field name="name">Nhân viên giới thiệu</field>
+            <field name="code">gioithieu</field><field name="source">referral</field>
+        </record>
+    </data>
+</odoo>

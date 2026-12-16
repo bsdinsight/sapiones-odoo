@@ -1,0 +1,30 @@
+.ps-top { padding-bottom: 30px; }
+.ps-points { padding-left: 20px; margin: 10px 0 14px; color: #33433d; font-size: 15px; }
+.ps-points li { margin: 4px 0; }
+.ps-chat { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; }
+.ps-msg { max-width: 86%; padding: 11px 14px; border-radius: 16px; font-size: 15.5px; line-height: 1.45;
+          white-space: pre-wrap; word-wrap: break-word; }
+.ps-ai { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.ps-ai::before { content: "Trợ lý tuyển dụng"; display: block; font-size: 12px; font-weight: 600; color: var(--g);
+                 margin-bottom: 3px; }
+.ps-candidate { align-self: flex-end; background: var(--g); color: #fff; border-bottom-right-radius: 4px; }
+.ps-typing { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 16px;
+             padding: 12px 16px; display: flex; gap: 5px; }
+.ps-typing i { width: 7px; height: 7px; border-radius: 50%; background: #9bb3ab; animation: ps-b 1.2s infinite; }
+.ps-typing i:nth-child(2) { animation-delay: .2s; } .ps-typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes ps-b { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+.ps-progress { font-size: 13px; color: var(--mut); text-align: center; margin: 6px 0; }
+.ps-form { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0 12px; display: flex; gap: 8px;
+           align-items: flex-end; }
+.ps-form textarea { flex: 1; font-size: 16px; padding: 11px 12px; border: 1px solid #cfdcd7; border-radius: 14px;
+                    resize: none; min-height: 48px; max-height: 160px; font-family: inherit; }
+.ps-form .btn { width: auto; padding: 12px 18px; margin: 0; border-radius: 14px; }
+.ps-form .btn[disabled] { opacity: .5; }
+.ps-err { align-self: center; color: var(--err); font-size: 14px; }
+.ps-end { margin-top: 12px; }
+
+.ps-icon{border:1px solid #d0d5dd;background:#fff;border-radius:10px;width:44px;min-width:44px;font-size:20px;cursor:pointer}
+.ps-icon.on{background:#fee4e2;border-color:#f04438;animation:pspulse 1.2s infinite}
+@keyframes pspulse{50%{opacity:.6}}
+.ps-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px;color:#667085}
+.ps-link{background:none;border:0;color:#155eef;cursor:pointer;padding:0;font-size:13px}

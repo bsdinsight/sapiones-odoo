@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Chạy mỗi lần cài/nâng module: sửa tên tiếng Việt hai loại hợp đồng mặc định của Odoo. -->
+    <function model="hr.contract.type" name="_l10n_vn_fix_contract_type_names"/>
+</odoo>

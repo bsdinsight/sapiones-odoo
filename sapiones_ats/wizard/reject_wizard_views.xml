@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_reject_wizard_form" model="ir.ui.view">
+        <field name="name">sapiones.candidate.reject.wizard.form</field>
+        <field name="model">sapiones.candidate.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Ứng viên chuyển sang <b>Trượt sàng lọc</b>. Email từ chối được hẹn gửi sau
+                    khoảng thời gian cấu hình ở bộ câu hỏi — trước giờ gửi HR vẫn lật kết quả được.</p>
+                <group>
+                    <field name="candidate_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="reason_id" options="{'no_create': True}"/>
+                    <field name="note"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Xác nhận loại" class="btn-primary"/>
+                    <button special="cancel" string="Huỷ"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

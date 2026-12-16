@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_candidate_form_interview" model="ir.ui.view">
+        <field name="name">sapiones.candidate.form.interview</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_form_ats"/>
+        <field name="arch" type="xml">
+            <button name="action_send_review" position="before">
+                <button name="action_schedule" type="object" string="Xếp lịch phỏng vấn" class="btn-primary"
+                        invisible="ats_status not in ('wait_schedule', 'no_show')"/>
+                <button name="action_open_interview_page" type="object" string="Mở màn phỏng vấn" class="btn-primary"
+                        invisible="ats_status != 'interview_scheduled'"/>
+            </button>
+            <button name="action_view_mails" position="before">
+                <button name="%(sapiones_ats.action_interview)d" type="action" class="oe_stat_button" icon="fa-calendar"
+                        context="{'search_default_candidate_id': id, 'default_candidate_id': id}" invisible="not interview_count">
+                    <field name="interview_count" widget="statinfo" string="Phỏng vấn"/>
+                </button>
+            </button>
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="alert alert-info mb-2" role="alert" invisible="not next_interview_start">
+                    <i class="fa fa-calendar"/> Lịch phỏng vấn: <field name="next_interview_start" class="oe_inline" readonly="1"/>
+                    với <field name="next_interview_id" class="oe_inline" readonly="1" options="{'no_open': False}"/>
+                </div>
+            </xpath>
+            <page name="screening" position="after">
+                <page string="Câu hỏi phỏng vấn" name="interview_questions"
+                      invisible="ats_status in ('submitted', 'hr_review', 'screen_failed')">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <field name="ai_q_state" widget="badge" decoration-success="ai_q_state == 'done'"
+                               decoration-warning="ai_q_state == 'pending'" decoration-info="ai_q_state == 'fallback'"/>
+                        <field name="ai_q_note" class="text-muted"/>
+                        <button name="action_generate_questions" type="object" string="Sinh lại câu hỏi" icon="fa-refresh"
+                                class="btn-link ms-auto"
+                                confirm="Soạn lại câu hỏi? Câu hỏi AI/mặc định hiện có sẽ được thay; câu tự thêm được giữ."/>
+                    </div>
+                    <field name="question_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="criterion_id"/>
+                            <field name="name"/>
+                            <field name="rationale" optional="show"/>
+                            <field name="source" readonly="1"/>
+                            <field name="skipped" optional="hide"/>
+                            <field name="answer_note" optional="hide"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Buổi phỏng vấn" name="interviews" invisible="not interview_count">
+                    <field name="interview_ids" readonly="1">
+                        <list>
+                            <field name="start"/>
+                            <field name="interviewer_id"/>
+                            <field name="overall_rating" string="Điểm /5"/>
+                            <field name="ai_recommendation"/>
+                            <field name="decision"/>
+                            <field name="state" widget="badge"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_candidate_kanban_interview" model="ir.ui.view">
+        <field name="name">sapiones.candidate.kanban.interview</field>
+        <field name="model">sapiones.candidate</field>
+        <field name="inherit_id" ref="sapiones_ats.view_candidate_kanban_ats"/>
+        <field name="arch" type="xml">
+            <field name="screening_knockout" position="after">
+                <field name="next_interview_start"/>
+            </field>
+            <xpath expr="//div[hasclass('o_kanban_record_bottom')]" position="before">
+                <div class="small mt-1" t-if="record.next_interview_start.raw_value">
+                    <i class="fa fa-calendar text-success" title="Lịch phỏng vấn"/> <field name="next_interview_start"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_requisition_form_interview" model="ir.ui.view">
+        <field name="name">sapiones.recruitment.requisition.form.interview</field>
+        <field name="model">sapiones.recruitment.requisition</field>
+        <field name="inherit_id" ref="sapiones_ats.view_requisition_form_ats"/>
+        <field name="arch" type="xml">
+            <field name="screening_set_id" position="after">
+                <field name="interviewer_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="interview_template_id" options="{'no_create': True}"
+                       placeholder="Dùng bộ tiêu chí đầu tiên"/>
+            </field>
+        </field>
+    </record>
+</odoo>

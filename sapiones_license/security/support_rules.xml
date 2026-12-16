@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Người dùng thấy yêu cầu của mình; quản trị viên thấy tất cả. -->
+    <record id="rule_support_request_own" model="ir.rule">
+        <field name="name">Yêu cầu hỗ trợ: của mình</field>
+        <field name="model_id" ref="model_sapiones_support_request"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="rule_support_request_admin" model="ir.rule">
+        <field name="name">Yêu cầu hỗ trợ: tất cả (quản trị)</field>
+        <field name="model_id" ref="model_sapiones_support_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+</odoo>

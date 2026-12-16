@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_jobboard_connector_manager,jobboard.connector.manager,model_sapiones_jobboard_connector,hr.group_hr_manager,1,1,1,1
+access_jb_status_map_user,jb.status.map.user,model_sapiones_jobboard_status_map,hr.group_hr_user,1,0,0,0
+access_jb_status_map_mgr,jb.status.map.mgr,model_sapiones_jobboard_status_map,hr.group_hr_manager,1,1,1,0

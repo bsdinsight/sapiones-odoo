@@ -1,0 +1,509 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Kết nối hệ thống HR ===================== -->
+    <record id="view_hris_connector_list" model="ir.ui.view">
+        <field name="name">sapiones.hris.connector.list</field>
+        <field name="model">sapiones.hris.connector</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="code_count"/>
+                <field name="synced_count"/>
+                <field name="last_test"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hris_connector_form" model="ir.ui.view">
+        <field name="name">sapiones.hris.connector.form</field>
+        <field name="model">sapiones.hris.connector</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_test" type="object" string="Kiểm tra kết nối" icon="fa-plug" class="btn-primary"
+                            invisible="kind == 'file'"/>
+                    <button name="action_preview_payload" type="object" string="Xem trước nội dung gửi" icon="fa-eye"
+                            invisible="kind in ('file', 'simulate')"/>
+                    <button name="action_sf_generate_keys" type="object" string="Tạo cặp khoá" icon="fa-key"
+                            invisible="kind != 'successfactors' or sf_auth != 'oauth'" groups="base.group_system"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_codes" type="object" class="oe_stat_button" icon="fa-exchange">
+                            <field name="code_count" widget="statinfo" string="Mã ánh xạ"/>
+                        </button>
+                        <div class="oe_stat_button">
+                            <field name="synced_count" widget="statinfo" string="Đã đồng bộ"/>
+                        </div>
+                    </div>
+                    <widget name="web_ribbon" title="Ngừng dùng" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title"><h1><field name="name" placeholder="vd. SuccessFactors — Công ty B"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="kind"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                            <field name="outbound_consent" invisible="kind not in ('workday', 'successfactors', 'rest')"/>
+                            <field name="paid_locked" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="timeout" invisible="kind in ('file', 'simulate')"/>
+                            <field name="last_test" readonly="1" invisible="not last_test"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning py-2" role="status" invisible="not paid_locked">
+                        <i class="fa fa-lock me-1" title="Tính năng trả phí"/><b>Tính năng trả phí – Nâng cấp.</b>
+                        Kết nối API sang Workday, SAP SuccessFactors hoặc REST cần mã bản quyền có quyền "Kết nối HRIS"
+                        hoặc gói Sapiones trả phí. Bạn vẫn cấu hình và lưu được; chỉ chưa gửi dữ liệu đi.
+                        <a href="https://register.sapiones.com" target="_blank">Nâng cấp</a>
+                    </div>
+                    <div class="alert alert-info py-2" role="status"
+                         invisible="kind not in ('workday', 'successfactors', 'rest') or outbound_consent">
+                        Chưa bật <b>Đồng ý gửi dữ liệu ra ngoài</b>: kết nối này chưa gửi gì. Khi bật, thông tin người mới
+                        (họ tên, liên hệ, vị trí, mã ánh xạ, các trường nhận việc đã ánh xạ) được gửi tới địa chỉ của hệ thống HR này.
+                    </div>
+                    <div class="alert alert-warning py-2" role="status" invisible="kind != 'simulate'">
+                        Mô phỏng: cấp mã giả "SIM-xxxx", không gọi ra ngoài — chỉ dùng cho demo.
+                    </div>
+                    <div class="alert alert-info py-2" role="status" invisible="kind != 'file'">
+                        Chưa kết nối API: HR dùng nút <b>Xuất tệp</b> ở màn Đồng bộ để lấy tệp Excel nhập tay vào hệ thống HR.
+                    </div>
+                    <notebook>
+                        <!-- ===== REST ===== -->
+                        <page string="Kết nối" name="rest" invisible="kind != 'rest'">
+                            <div class="alert alert-info py-2" role="status">
+                                Dùng cho các phần mềm nhân sự có API (MISA AMIS, 1Office, Base, hệ thống nội bộ, dịch vụ trung gian…).
+                                Chưa khai <b>Ánh xạ trường</b> thì gửi gói JSON chuẩn của Sapiones; có bảng ánh xạ thì dựng JSON
+                                đúng theo trường bên kia yêu cầu.
+                            </div>
+                            <group>
+                                <group string="Địa chỉ">
+                                    <field name="rest_url" placeholder="https://hrm.khachhang.vn/api/employees"/>
+                                    <field name="rest_method"/>
+                                    <field name="rest_id_path"/>
+                                    <field name="rest_test_url"/>
+                                </group>
+                                <group string="Xác thực">
+                                    <field name="rest_auth" widget="radio"/>
+                                    <field name="rest_header_name" invisible="rest_auth != 'header'"/>
+                                    <field name="rest_token" password="True" invisible="rest_auth not in ('bearer', 'header')"/>
+                                    <field name="rest_username" invisible="rest_auth != 'basic'"/>
+                                    <field name="rest_password" password="True" invisible="rest_auth != 'basic'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <!-- ===== Workday ===== -->
+                        <page string="Kết nối" name="workday" invisible="kind != 'workday'">
+                            <div class="alert alert-info py-2" role="status">
+                                Workday Web Services (Staffing · Hire_Employee), dựng theo tài liệu API công khai của Workday.
+                                Điền thông tin do quản trị viên Workday của khách cấp, bấm <b>Kiểm tra kết nối</b> trên môi trường
+                                của khách. Loại mã và giá trị tham chiếu do từng tenant đặt — sai thì sửa tại đây.
+                            </div>
+                            <group>
+                                <group string="Địa chỉ &amp; xác thực">
+                                    <field name="wd_host" placeholder="vd. wd2-impl-services1.workday.com"/>
+                                    <field name="wd_tenant"/>
+                                    <field name="wd_version"/>
+                                    <field name="wd_endpoint" widget="url" readonly="1"/>
+                                    <field name="wd_auth" widget="radio"/>
+                                    <field name="wd_username" invisible="wd_auth != 'isu'"/>
+                                    <field name="wd_password" password="True" invisible="wd_auth != 'isu'"/>
+                                    <field name="wd_client_id" invisible="wd_auth != 'oauth'"/>
+                                    <field name="wd_client_secret" password="True" invisible="wd_auth != 'oauth'"/>
+                                    <field name="wd_refresh_token" password="True" invisible="wd_auth != 'oauth'"/>
+                                    <field name="wd_token_url" invisible="wd_auth != 'oauth'"
+                                           placeholder="Để trống = https://&lt;máy chủ&gt;/ccx/oauth2/&lt;tenant&gt;/token"/>
+                                </group>
+                                <group string="Business process tuyển mới (Hire Employee)">
+                                    <field name="wd_hire_reason" placeholder="Mã lý do tuyển do khách cung cấp"/>
+                                    <field name="wd_employee_type"/>
+                                    <field name="wd_time_full"/>
+                                    <field name="wd_time_part"/>
+                                    <field name="wd_run_now"/>
+                                    <field name="wd_auto_complete"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Thông tin cá nhân gửi sang">
+                                    <field name="wd_country"/>
+                                    <field name="wd_phone_code"/>
+                                    <field name="wd_phone_device"/>
+                                    <field name="wd_usage_type"/>
+                                    <field name="wd_field_birth_date"/>
+                                    <field name="wd_field_national_id"/>
+                                    <field name="wd_national_id_type" placeholder="Để trống = không gửi CCCD"/>
+                                </group>
+                                <group string="Loại mã tham chiếu (theo tenant)">
+                                    <field name="wd_org_id_type"/>
+                                    <field name="wd_location_id_type"/>
+                                    <field name="wd_job_profile_id_type"/>
+                                    <field name="wd_position_id_type"/>
+                                    <field name="wd_hire_reason_type"/>
+                                    <field name="wd_employee_type_type"/>
+                                    <field name="wd_time_type_type"/>
+                                    <field name="wd_country_id_type"/>
+                                    <field name="wd_usage_type_type"/>
+                                    <field name="wd_phone_device_type"/>
+                                    <field name="wd_national_id_type_type"/>
+                                </group>
+                            </group>
+                            <p class="text-muted small">Mã dùng ở tab Ánh xạ mã: <b>Tổ chức quản lý</b> (Supervisory Organization),
+                                <b>Địa điểm</b> (Location), <b>Job Profile</b>, <b>Position</b>.</p>
+                        </page>
+                        <!-- ===== SuccessFactors ===== -->
+                        <page string="Kết nối" name="successfactors" invisible="kind != 'successfactors'">
+                            <div class="alert alert-info py-2" role="status">
+                                SAP SuccessFactors Employee Central · OData API v2 (upsert), dựng theo tài liệu công khai của SAP.
+                                Xác thực OAuth 2.0 SAML Bearer: bấm <b>Tạo cặp khoá</b>, gửi <b>Chứng thư X.509</b> cho quản trị viên
+                                SuccessFactors của khách để đăng ký <i>OAuth2 Client Application</i>, rồi dán API Key họ cấp.
+                            </div>
+                            <group>
+                                <group string="Địa chỉ &amp; xác thực">
+                                    <field name="sf_api_host" placeholder="vd. api4.successfactors.com"/>
+                                    <field name="sf_company_id"/>
+                                    <field name="sf_odata_url" readonly="1"/>
+                                    <field name="sf_auth" widget="radio"/>
+                                    <field name="sf_client_id" invisible="sf_auth != 'oauth'"/>
+                                    <field name="sf_user_id" invisible="sf_auth != 'oauth'"/>
+                                    <field name="sf_use_username" invisible="sf_auth != 'oauth'"/>
+                                    <field name="sf_basic_user" invisible="sf_auth != 'basic'"/>
+                                    <field name="sf_basic_password" password="True" invisible="sf_auth != 'basic'"/>
+                                </group>
+                                <group string="Tuyển mới (Hire)">
+                                    <field name="sf_id_mode" widget="radio"/>
+                                    <field name="sf_id_prefix" invisible="sf_id_mode != 'prefix'"/>
+                                    <field name="sf_id_field" invisible="sf_id_mode != 'onboard'"/>
+                                    <field name="sf_event_reason" placeholder="vd. HIRNEW"/>
+                                    <field name="sf_upsert_user"/>
+                                    <field name="sf_email_type"/>
+                                    <field name="sf_phone_type"/>
+                                    <field name="sf_phone_code"/>
+                                    <field name="sf_country"/>
+                                    <field name="sf_field_birth_date"/>
+                                    <field name="sf_field_national_id"/>
+                                    <field name="sf_national_id_card_type" placeholder="Để trống = không gửi CCCD"/>
+                                </group>
+                            </group>
+                            <group invisible="sf_auth != 'oauth'">
+                                <field name="sf_certificate" class="font-monospace" readonly="1"
+                                       placeholder="Bấm &quot;Tạo cặp khoá&quot; để sinh chứng thư"/>
+                            </group>
+                            <p class="text-muted small">Thứ tự gửi: PerPerson → EmpEmployment → EmpJob → PerPersonal → PerEmail →
+                                PerPhone → PerNationalId (mỗi bước upsert, chạy lại an toàn). Mã ở tab Ánh xạ mã: <b>Pháp nhân</b>
+                                (bắt buộc), Business Unit, Division, Phòng ban, Địa điểm, Cost Center, Job Code, Position, Pay Grade,
+                                Quản lý. Trường bắt buộc khác của khách: thêm ở tab Ánh xạ trường với đích <code>EmpJob.&lt;trường&gt;</code>.</p>
+                        </page>
+                        <!-- ===== chung ===== -->
+                        <page string="Ánh xạ mã" name="codes" invisible="kind in ('file', 'simulate')">
+                            <p class="text-muted">Mã bên hệ thống HR theo vai trò. Thứ tự tìm: <b>yêu cầu tuyển dụng → cửa hàng →
+                                vùng → mặc định</b> (để trống cả ba cột). Nhập nhanh bằng Excel: mở danh sách bằng nút "Mã ánh xạ"
+                                ở góc trên rồi dùng chức năng Nhập.</p>
+                            <field name="code_ids" context="{'default_connector_id': id}">
+                                <list editable="bottom">
+                                    <field name="role"/>
+                                    <field groups="sapiones_ats.group_multi_store" name="region_id" options="{'no_create': True}"/>
+                                    <field groups="sapiones_ats.group_multi_store" name="store_id" options="{'no_create': True}"/>
+                                    <field name="requisition_id" options="{'no_create': True}" optional="hide"/>
+                                    <field name="code"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Ánh xạ trường" name="fields" invisible="kind not in ('rest', 'successfactors')">
+                            <p class="text-muted">REST: đích là đường dẫn trong JSON (vd. <code>employee.firstName</code>).
+                                SuccessFactors: đích là <code>Thực thể.trường</code> (vd. <code>EmpJob.customString1</code>,
+                                <code>PerPersonal.nationality</code>) — bổ sung / ghi đè trường cho từng bước upsert.</p>
+                            <field name="field_map_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="target"/>
+                                    <field name="source"/>
+                                    <field name="source_key" invisible="source not in ('onboard', 'code')"/>
+                                    <field name="constant" invisible="source != 'constant'"/>
+                                    <field name="transform"/>
+                                    <field name="value_map" invisible="transform != 'value_map'"/>
+                                    <field name="send_empty" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Ghi chú triển khai" name="note">
+                            <field name="note" placeholder="Ai bên khách cấp thông tin, ngày chạy thử, kết quả…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hris_connector_search" model="ir.ui.view">
+        <field name="name">sapiones.hris.connector.search</field>
+        <field name="model">sapiones.hris.connector</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Ngừng dùng" domain="[('active', '=', False)]"/>
+                <group><filter name="g_kind" string="Loại" context="{'group_by': 'kind'}"/></group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hris_connector" model="ir.actions.act_window">
+        <field name="name">Kết nối hệ thống HR</field>
+        <field name="res_model">sapiones.hris.connector</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Thêm kết nối tới hệ thống HR của khách</p>
+            <p>Workday, SAP SuccessFactors, phần mềm nhân sự có API (REST), hoặc chỉ xuất tệp. Chọn kết nối dùng ở
+                Cấu hình tuyển dụng.</p>
+        </field>
+    </record>
+
+    <record id="view_hris_preview_form" model="ir.ui.view">
+        <field name="name">sapiones.hris.preview.form</field>
+        <field name="model">sapiones.hris.preview</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="connector_id"/>
+                    <field name="candidate_id"/>
+                </group>
+                <div class="alert alert-warning py-2" invisible="not missing" role="status">
+                    <b>Còn thiếu ánh xạ — gửi thật sẽ bị chặn:</b><field name="missing" nolabel="1"/>
+                </div>
+                <field name="content" class="font-monospace" widget="text"/>
+                <footer><button string="Đóng" special="cancel" class="btn-secondary"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ===================== Danh sách mã ánh xạ ===================== -->
+    <record id="view_hris_code_list" model="ir.ui.view">
+        <field name="name">sapiones.hris.code.list</field>
+        <field name="model">sapiones.hris.code</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="connector_id" options="{'no_create': True}"/>
+                <field name="role"/>
+                <field groups="sapiones_ats.group_multi_store" name="region_id" options="{'no_create': True}"/>
+                <field groups="sapiones_ats.group_multi_store" name="store_id" options="{'no_create': True}"/>
+                <field name="requisition_id" options="{'no_create': True}" optional="hide"/>
+                <field name="code"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_hris_code_search" model="ir.ui.view">
+        <field name="name">sapiones.hris.code.search</field>
+        <field name="model">sapiones.hris.code</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field groups="sapiones_ats.group_multi_store" name="store_id"/>
+                <field groups="sapiones_ats.group_multi_store" name="region_id"/>
+                <field name="connector_id"/>
+                <group>
+                    <filter name="g_role" string="Vai trò" context="{'group_by': 'role'}"/>
+                    <filter name="g_conn" string="Kết nối" context="{'group_by': 'connector_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- mã HR ngay trên cửa hàng / vùng / yêu cầu tuyển dụng -->
+    <record id="view_store_form_hris" model="ir.ui.view">
+        <field name="name">sapiones.store.form.hris</field>
+        <field name="model">sapiones.store</field>
+        <field name="inherit_id" ref="sapiones_ats.view_store_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <separator string="Mã trên hệ thống HR" groups="hr.group_hr_manager"/>
+                <field name="hris_code_ids" groups="hr.group_hr_manager" context="{'default_store_id': id}">
+                    <list editable="bottom">
+                        <field name="connector_id" options="{'no_create': True}"/>
+                        <field name="role"/>
+                        <field name="code"/>
+                    </list>
+                </field>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_requisition_form_hris" model="ir.ui.view">
+        <field name="name">sapiones.recruitment.requisition.form.hris</field>
+        <field name="model">sapiones.recruitment.requisition</field>
+        <field name="inherit_id" ref="sapiones_ats.view_requisition_form_c"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='postings']" position="after">
+                <page string="Mã hệ thống HR" name="hris_codes" groups="hr.group_hr_user">
+                    <p class="text-muted">Chỉ khai khi vị trí này cần mã riêng (Job Profile, Position…); không khai thì dùng
+                        mã của cửa hàng / vùng / mặc định của kết nối.</p>
+                    <field name="hris_code_ids" context="{'default_requisition_id': id}">
+                        <list editable="bottom">
+                            <field name="connector_id" options="{'no_create': True}"/>
+                            <field name="role"/>
+                            <field name="code"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===================== Fanpage tuyển dụng ===================== -->
+    <record id="view_posting_account_list" model="ir.ui.view">
+        <field name="name">sapiones.posting.account.list</field>
+        <field name="model">sapiones.posting.account</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="token_state == 'error'" decoration-muted="not active">
+                <header>
+                    <button name="action_open_connect" type="object" string="Kết nối Facebook" icon="fa-facebook"
+                            class="btn-primary" display="always"/>
+                </header>
+                <field name="name"/>
+                <field name="owner_id" placeholder="Dùng chung"/>
+                <field groups="sapiones_ats.group_multi_store" name="region_ids" widget="many2many_tags" optional="show"/>
+                <field groups="sapiones_ats.group_multi_store" name="store_ids" widget="many2many_tags" optional="hide"/>
+                <field name="channel_id"/>
+                <field name="posting_count"/>
+                <field name="token_state" widget="badge" decoration-success="token_state == 'ok'"
+                       decoration-danger="token_state == 'error'"/>
+                <field name="connected_via" optional="hide"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_posting_account_form" model="ir.ui.view">
+        <field name="name">sapiones.posting.account.form</field>
+        <field name="model">sapiones.posting.account</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_check" type="object" string="Kiểm tra" icon="fa-check-circle" class="btn-primary"/>
+                    <button name="action_open_connect" type="object" string="Kết nối lại bằng Facebook" icon="fa-facebook"/>
+                    <field name="token_state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Ngừng dùng" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <field name="picture_url" widget="image_url" options="{'size': [64, 64]}" invisible="not picture_url"/>
+                        <div class="oe_title mb-0"><h1><field name="name"/></h1></div>
+                    </div>
+                    <group>
+                        <group string="Trang">
+                            <field name="kind"/>
+                            <field name="page_id"/>
+                            <field name="page_url" widget="url"/>
+                            <field name="page_token" password="True"/>
+                            <field name="connected_via"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Ai dùng, đăng cho đâu">
+                            <field name="owner_id" placeholder="Để trống = fanpage chung của công ty"
+                                   options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field groups="sapiones_ats.group_multi_store" name="region_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   placeholder="Để trống = mọi vùng"/>
+                            <field groups="sapiones_ats.group_multi_store" name="store_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   placeholder="Để trống = mọi cửa hàng"/>
+                            <field name="channel_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="last_check"/>
+                        <field name="last_error" invisible="not last_error"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_posting_account_search" model="ir.ui.view">
+        <field name="name">sapiones.posting.account.search</field>
+        <field name="model">sapiones.posting.account</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="owner_id"/>
+                <filter name="mine" string="Của tôi" domain="[('owner_id', '=', uid)]"/>
+                <filter name="shared" string="Dùng chung" domain="[('owner_id', '=', False)]"/>
+                <filter name="error" string="Cần kết nối lại" domain="[('token_state', '=', 'error')]"/>
+                <separator/>
+                <filter name="archived" string="Ngừng dùng" domain="[('active', '=', False)]"/>
+                <group><filter name="g_owner" string="Người dùng" context="{'group_by': 'owner_id'}"/></group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_posting_account" model="ir.actions.act_window">
+        <field name="name">Fanpage tuyển dụng</field>
+        <field name="res_model">sapiones.posting.account</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Gắn fanpage tuyển dụng</p>
+            <p>Bấm <b>Kết nối Facebook</b>, đăng nhập và tick các trang bạn quản trị. Mỗi người tuyển dụng gắn được trang của
+                mình; quản lý gắn trang chung của công ty.</p>
+        </field>
+    </record>
+
+    <!-- yêu cầu tuyển dụng: chọn fanpage -->
+    <record id="view_requisition_form_fanpage" model="ir.ui.view">
+        <field name="name">sapiones.recruitment.requisition.form.fanpage</field>
+        <field name="model">sapiones.recruitment.requisition</field>
+        <field name="inherit_id" ref="sapiones_ats.view_requisition_form_c"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='postings']/field[@name='posting_ids']" position="before">
+                <group>
+                    <field name="posting_account_ids" widget="many2many_tags" options="{'no_create': True}"
+                           placeholder="Để trống = dùng fanpage gợi ý"/>
+                    <field name="suggested_account_ids" widget="many2many_tags" readonly="1"
+                           invisible="posting_account_ids"/>
+                </group>
+            </xpath>
+            <xpath expr="//page[@name='postings']//field[@name='channel']" position="after">
+                <field name="account_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===================== Trang chọn fanpage sau khi đăng nhập Facebook ===================== -->
+    <template id="fb_connect_page" name="Sapiones ATS - gắn fanpage">
+        <t t-call="sapiones_ats.apply_layout">
+            <t t-set="title" t-value="'Gắn fanpage tuyển dụng'"/>
+            <div class="top"><div class="co"><t t-out="company.name"/></div><h1>Gắn fanpage tuyển dụng</h1></div>
+            <div class="wrap">
+                <div class="card" t-if="error">
+                    <p t-out="error"/>
+                    <a t-att-href="back">← Quay lại danh sách fanpage</a>
+                </div>
+                <div class="card" t-elif="saved is not None">
+                    <h2>Đã gắn <t t-out="len(saved)"/> fanpage</h2>
+                    <p t-if="saved"><t t-out="', '.join(saved)"/></p>
+                    <a class="btn" style="display:block;text-align:center;text-decoration:none" t-att-href="back">Về danh sách fanpage</a>
+                </div>
+                <form t-else="" action="/sapiones/facebook/save" method="post">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="card">
+                        <h2>Chọn các trang dùng để đăng tin tuyển dụng</h2>
+                        <p t-if="not pages">Tài khoản Facebook này không quản trị trang nào có quyền tạo bài viết.</p>
+                        <label t-foreach="pages" t-as="p" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)">
+                            <input type="checkbox" name="page_ids" t-att-value="p['id']" checked="checked" style="width:20px;height:20px"/>
+                            <img t-if="p.get('picture')" t-att-src="p['picture']" style="width:40px;height:40px;border-radius:50%"/>
+                            <span><b t-out="p['name']"/><br/><small style="color:var(--mut)">
+                                ID <t t-out="p['id']"/><t t-if="p['id'] in existing"> · đã gắn — sẽ cập nhật token</t></small></span>
+                        </label>
+                        <p t-if="skipped" style="color:var(--mut);font-size:14px"><t t-out="skipped"/> trang không có quyền tạo bài viết nên không hiện.</p>
+                        <label t-if="is_manager" style="display:flex;gap:10px;align-items:center;margin-top:12px">
+                            <input type="checkbox" name="shared" value="1" style="width:20px;height:20px"/>
+                            Gắn làm fanpage <b>chung của công ty</b> (mọi HR đều đăng được)
+                        </label>
+                    </div>
+                    <button type="submit" class="btn" t-if="pages">Gắn các trang đã chọn</button>
+                    <p style="text-align:center"><a t-att-href="back">Huỷ</a></p>
+                </form>
+            </div>
+        </t>
+    </template>
+</odoo>

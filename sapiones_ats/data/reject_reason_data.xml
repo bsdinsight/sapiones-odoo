@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="reason_requirement" model="sapiones.reject.reason">
+            <field name="sequence">10</field><field name="name">Không đáp ứng điều kiện bắt buộc</field>
+            <field name="stage">screening</field>
+        </record>
+        <record id="reason_schedule" model="sapiones.reject.reason">
+            <field name="sequence">20</field><field name="name">Không phù hợp ca làm việc</field>
+            <field name="stage">any</field>
+        </record>
+        <record id="reason_location" model="sapiones.reject.reason">
+            <field name="sequence">30</field><field name="name">Ở quá xa nơi làm việc</field>
+            <field name="stage">any</field>
+        </record>
+        <record id="reason_cv" model="sapiones.reject.reason">
+            <field name="sequence">40</field><field name="name">Hồ sơ không đầy đủ / không hợp lệ</field>
+            <field name="stage">screening</field>
+        </record>
+        <record id="reason_duplicate" model="sapiones.reject.reason">
+            <field name="sequence">50</field><field name="name">Hồ sơ trùng</field>
+            <field name="stage">screening</field>
+        </record>
+        <record id="reason_attitude" model="sapiones.reject.reason">
+            <field name="sequence">60</field><field name="name">Thái độ / giao tiếp chưa phù hợp</field>
+            <field name="stage">interview</field>
+        </record>
+        <record id="reason_other" model="sapiones.reject.reason">
+            <field name="sequence">90</field><field name="name">Lý do khác</field>
+            <field name="stage">any</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cron_jobboard_pull" model="ir.cron">
+        <field name="name">Job Board: kéo hồ sơ ứng viên</field>
+        <field name="model_id" ref="model_sapiones_jobboard_connector"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_pull()</field>
+        <field name="interval_number">2</field>
+        <field name="interval_type">minutes</field>
+        <field name="nextcall">2026-01-01 00:00:00</field>
+        <field name="active" eval="True"/>
+    </record>
+    <record id="cron_jobboard_app_sync" model="ir.cron">
+        <field name="name">Job Board: đẩy mục lục hồ sơ cho app ứng viên</field>
+        <field name="model_id" ref="model_sapiones_jobboard_connector"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_app_sync()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+    <function model="sapiones.jobboard.status.map" name="_ensure_defaults"/>
+</odoo>

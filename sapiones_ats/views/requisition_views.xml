@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_requisition_form_ats" model="ir.ui.view">
+        <field name="name">sapiones.recruitment.requisition.form.ats</field>
+        <field name="model">sapiones.recruitment.requisition</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_requisition_form"/>
+        <field name="arch" type="xml">
+            <button name="action_draft" position="after">
+                <button name="action_open_apply_form" type="object" string="Xem form ứng tuyển"
+                        icon="fa-external-link" invisible="state != 'approved'"/>
+            </button>
+            <button name="action_close" position="attributes">
+                <attribute name="confirm">Đóng tin: ứng viên còn đang trong quy trình sẽ chuyển "Tạm dừng" và nhận email báo. Tiếp tục?</attribute>
+            </button>
+            <field name="reason" position="after">
+                <notebook>
+                    <page string="Ứng tuyển" name="apply">
+                        <div class="alert alert-info" role="alert" invisible="state == 'approved'">
+                            Form ứng tuyển chỉ mở khi yêu cầu tuyển dụng ở trạng thái <b>Đã duyệt</b>.
+                        </div>
+                        <group>
+                            <group>
+                                <field name="apply_url" widget="CopyClipboardChar"/>
+                                <field name="work_location"/>
+                                <field name="screening_set_id" options="{'no_create': True}"
+                                       placeholder="Dùng bộ câu hỏi chung đang dùng"/>
+                            </group>
+                            <group>
+                                <button name="action_regenerate_token" type="object" string="Đổi link ứng tuyển"
+                                        class="btn-link" icon="fa-refresh"
+                                        confirm="Link cũ sẽ không dùng được nữa (kể cả link đã đăng). Tiếp tục?"/>
+                            </group>
+                        </group>
+                        <label for="channel_links" string="Link riêng cho từng kênh (để đo hiệu quả nguồn)"/>
+                        <field name="channel_links" readonly="1"/>
+                        <label for="job_description" string="Mô tả công việc hiển thị trên form"/>
+                        <field name="job_description"
+                               placeholder="Quyền lợi, thời gian làm việc, yêu cầu... (hiển thị cho ứng viên)"/>
+                    </page>
+                </notebook>
+            </field>
+        </field>
+    </record>
+    <record id="view_requisition_search_ats" model="ir.ui.view">
+        <field name="name">sapiones.recruitment.requisition.search.ats</field>
+        <field name="model">sapiones.recruitment.requisition</field>
+        <field name="inherit_id" ref="sapiones_recruitment_vn.view_requisition_search"/>
+        <field name="arch" type="xml">
+            <field name="department_id" position="after">
+                <field groups="sapiones_ats.group_multi_store" name="store_ids"/>
+            </field>
+            <xpath expr="//searchpanel/field[@name='department_id']" position="replace">
+                <field groups="sapiones_ats.group_multi_store" name="store_ids" string="Cửa hàng" icon="fa-shopping-bag" select="multi" enable_counters="1"/>
+                <field name="employment_type" string="Loại hình" icon="fa-clock-o" select="one" enable_counters="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
